@@ -1,6 +1,6 @@
 # wkf-flow : réalisation et non-régression — spécification technique
 
-> **Statut au 15 décembre 2026 : proposition, aucun lot engagé.** Version 0.1. Elle accompagne `SPEC-flow.md` version 0.2.
+> **Statut au 15 décembre 2026 : proposition, aucun lot engagé.** Version 0.3. Elle accompagne `SPEC-flow.md` version 0.3.
 
 ## 1. Objet du document
 
@@ -15,6 +15,7 @@ Il fixe aussi la garantie qui conditionne tout le reste : un hôte au commit `c6
 - les modifications du paquet `wkf`, fichier par fichier, pour les lots F0, F1 et F2 (§7.2 à §7.4) ;
 - les modifications de `schema/wkf.sql` qu'imposent les champs nouveaux du cœur (§7.2 à §7.4) ;
 - la disposition des paquets `wkf-pg`, `wkf-flow` et `wkf-llm`, leurs dépendances et ce qu'ils demandent au cœur (§7.5) ;
+- leur distribution : deux dépôts git (le cœur seul, les trois extensions ensemble), paquets opam, numéros de version, ordre de publication, épinglage par l'hôte (§7.6) ;
 - les exigences de compatibilité avec un hôte au commit `c64eb51` (§6) ;
 - la procédure de non-régression et la procédure de retour arrière (§8) ;
 - les amendements à [R2] que la conception détaillée a rendus nécessaires (§13), déjà portés dans sa version 0.2.
@@ -28,7 +29,7 @@ Il fixe aussi la garantie qui conditionne tout le reste : un hôte au commit `c6
 ## 3. Documents de référence
 
 - [R1] `SPEC-workflow.md`, dépôt `wkf`, commit `c64eb51`.
-- [R2] `SPEC-flow.md`, dépôt `wkf`, version 0.2 du 15 décembre 2026.
+- [R2] `SPEC-flow.md`, dépôt `wkf`, version 0.3 du 16 décembre 2026.
 - [R3] Le code du dépôt `wkf` au commit `c64eb51` : `lib/`, `schema/wkf.sql`, `test/test_wkf.ml`, `example/`.
 - [R4] atdgen 2.16.0, code engendré pour `lib/definition.atd` et `lib/state.atd` (`_build/default/lib/*_j.ml`), lu le 15 décembre 2026 : un champ `~` égal à sa valeur par défaut n'est pas écrit (`definition_j.ml`, l. 393 : `if x.max_cost <> 0 then`) ; un champ inconnu est ignoré à la lecture (`Yojson.Safe.skip_json`).
 - [R5] Dépôt de l'hôte de référence, `doc/specs/SPEC-wkf-flow.md`, version 0.1 du 15 décembre 2026.
@@ -316,7 +317,7 @@ Le coût du calcul est en O(`node_budget` × (V + E)) : 50 × 600 opérations po
 
 ### 7.5 Lots F3 à F6 — les paquets nouveaux
 
-**Dépendances.** `wkf` ← `wkf-flow` ← `wkf-pg` ; `wkf-flow` ← `wkf-llm`. `wkf-flow` n'a pas d'autre dépendance que `wkf`, `lwt` et `yojson` ; `wkf-pg` ajoute `caqti`, `caqti-lwt` et `caqti-driver-postgresql` ; `wkf-llm` ajoute `atdgen-runtime`. Les quatre paquets vivent dans le même `dune-project` (CC-01 de [R2]) ; un hôte qui épingle `wkf` seul n'installe ni ne compile les trois autres (`opam pin add wkf …` construit par `dune build -p wkf`).
+**Dépendances.** `wkf` ← `wkf-flow` ← `wkf-pg` ; `wkf-flow` ← `wkf-llm`. `wkf-flow` n'a pas d'autre dépendance que `wkf`, `lwt` et `yojson` ; `wkf-pg` ajoute `caqti`, `caqti-lwt` et `caqti-driver-postgresql` ; `wkf-llm` ajoute `atdgen-runtime`. `wkf` vit dans son dépôt, qui ne contient que lui ; les trois autres paquets vivent ensemble dans un second dépôt, celui des extensions, et partagent son `dune-project` (CC-01 de [R2], CC-R11). Le premier ne connaît pas le second ; le second épingle le premier. La distribution est décrite en §7.6.
 
 **Ce que les paquets demandent au cœur.**
 
@@ -348,7 +349,72 @@ val register_bounded : ?registry:t -> (module BOUNDED) -> unit
 
 **`wkf-llm` (F6).** `Message` (ATD, EXG-FON-301), `Messages` (réducteur), `Tool` (303), `Model` (304), `Middleware` (306), `Model_call` et `Tool_node` (305, 307), `Agent` (305). Ses tests s'écrivent avec `Wkf_flow.Testing`.
 
-**Séparation.** `check_separation.sh` reçoit les répertoires `wkf-flow`, `wkf-pg` et `wkf-llm` dans `CIBLES` (EXG-EXP-003 de [R2]).
+**Séparation.** `check_separation.sh` du dépôt `wkf` garde ses cibles : le cœur n'apprend pas l'existence des extensions. Le dépôt des extensions a son propre `check_separation.sh`, qui interdit les mêmes mots du domaine de l'hôte et couvre `wkf-flow`, `wkf-pg` et `wkf-llm` (EXG-EXP-003 de [R2]).
+
+### 7.6 Distribution : deux dépôts, quatre paquets opam, numéros de version, épinglage
+
+**Situation au commit `c64eb51`.** Un dépôt git (`git@github.com:ontologiae/wkf.git`), un paquet opam (`wkf`), absent d'opam-repository, sans numéro de version : épinglé, il s'installe en version `dev`. L'hôte l'épingle sur un commit (`opam pin add wkf git+https://github.com/ontologiae/wkf.git#<commit>`) ; en développement, par un pin local de type `path` (`opam pin add --kind=path wkf ../ocaml_wkf/wkf`), qu'il faut réinstaller après chaque modification, un pin ne suivant pas l'arbre source. Le seul fichier `.opam` est `wkf.opam`, engendré par `dune` à partir de `dune-project`. Aucun dépôt opam n'est publié ni tenu : le pin suffit, et c'est aussi le mode de `swisseph_astaum`.
+
+**Disposition retenue (CC-R11).** Deux dépôts :
+
+| Dépôt | Paquets opam | Lots | Contenu |
+|---|---|---|---|
+| `wkf` (existant, projet indépendant) | `wkf` | F0, F1, F2, crochet `BOUNDED` de F4 | le cœur, sans stockage ni domaine ; ses specs tant que le second dépôt n'existe pas (PO-R5) |
+| dépôt des extensions (à créer au lot F3, nom : PO-R4) | `wkf-flow`, `wkf-pg`, `wkf-llm` | F3 à F6 | un seul `dune-project`, trois stanzas `(package …)`, trois fichiers `.opam` engendrés |
+
+**Mesuré le 16 décembre 2026**, avec opam 2.5.0, sur des dépôts git jetables à trois et à un fichier `.opam` (résultats consignés dans `travaux.log` du dépôt `wkf`) et sur le dépôt `wkf` lui-même :
+
+- `dune` écrit `(version X)` de `dune-project` dans le champ `version:` du `.opam` engendré, et un pin sur un commit qui porte ce champ s'installe dans cette version (`wkf.0.1.0`), non en `dev` ;
+- `opam pin add -n -y git+<url>` sur un dépôt à trois `.opam` épingle les trois paquets sur le même commit ; `opam pin add -n <paquet> git+<url>` n'en épingle qu'un ;
+- une dépendance `"wkf" {>= "0.2.0" & < "0.3.0"}` d'un paquet d'un second dépôt est vérifiée contre le `wkf` épinglé : `wkf` en 0.1.0, en 0.3.0 ou en `dev` est refusé (« no matching version »), 0.2.0 et 0.2.1 sont acceptés ; le conflit de `dev` ne nomme que la borne haute, d'où l'on déduit qu'opam le classe au-dessus de tout numéro et qu'une borne basse seule le laisserait passer ;
+- une version préliminaire `0.2.0~f0` est refusée par `>= 0.2.0` et `0.2.0` est accepté : `~` ordonne comme l'exige la section suivante.
+
+**Le contrat entre les deux dépôts.** Ce que les extensions demandent au cœur est une liste finie : le tableau de §7.5 (`Run.emit`, `Run.info`, `await` et `pending`, `State.rewind`, `State.patch`, `Engine.resume ?accept_changed`, `BOUNDED`) et les ruptures de §7.1. Cette liste et le numéro de version de `wkf` sont le seul lien ; un changement de l'une sans élévation de l'autre est une faute.
+
+**Numérotation de `wkf`.** `(version X.Y.Z)` dans `dune-project`. Tant que X vaut 0 : Y s'élève pour toute modification du contrat ci-dessus et pour toute rupture de §7.1 ; Z s'élève pour le reste. Les lots F0, F1 et F2 et le crochet `BOUNDED` sont livrés dans la série 0.2 : leurs commits portent `0.2.0~f0`, `0.2.0~f1`, `0.2.0~f2` ; le commit qui ferme le crochet porte `0.2.0` et l'étiquette git `v0.2.0`. Les extensions exigent `>= 0.2.0 & < 0.3.0`. L'état actuel porte `(version 0.1.0)` ; il n'est pas étiqueté.
+
+**Ce que la séparation demande.**
+
+| Travail | Dépôt | Lot |
+|---|---|---|
+| `(version …)` dans `dune-project`, correction de `source` et de `homepage` (`ocaml_wkf` → `wkf`, le nom du dépôt réel) | `wkf` | fait au 16 décembre 2026 (version 0.1.0) |
+| `CHANGES.md` : une rubrique par version, avec ruptures et gestes (EXG-EXP-006 de [R2]) | `wkf` | F0 |
+| version `0.2.0~fN` à chaque lot, `0.2.0` et l'étiquette `v0.2.0` à la fermeture du crochet | `wkf` | F0 à F4 |
+| dépôt nouveau : `dune-project` avec un stanza `(package …)` par paquet, `.opam` engendrés, licence, journal, `check_separation.sh` | extensions | F3 |
+| un répertoire par paquet, avec son `dune`, ses tests et son `README.md` (ligne d'épinglage comprise) | extensions | F3, F4, F6 |
+| bornes de `wkf` dans les `depends` des trois paquets, `(= :version)` entre extensions | extensions | F3 |
+| le schéma de `wkf-pg` installé dans `share/wkf-pg` | extensions, `wkf-pg/dune` (stanza `install`) | F3 |
+| `test/distribution/installer.sh` et le fichier `WKF_COMMIT` qu'il lit | extensions | F3 |
+
+**Exigences.**
+
+**EXG-DIST-001** — Chaque paquet DOIT s'installer seul dans un switch opam vierge, par épinglage sur un commit poussé, sans installer les paquets dont il ne dépend pas.
+**Justification** : EXG-EXP-002 de [R2] l'exige ; sans cette preuve, un `depends` incomplet ne se voit que chez l'hôte.
+**Critère d'acceptation** : dans le dépôt `wkf`, `test/distribution/installer.sh` installe `wkf` en conteneur vierge et constate qu'aucun paquet d'extension ni `caqti` n'est installé ; dans le dépôt des extensions, le même script épingle `wkf` au commit du fichier `WKF_COMMIT`, puis installe `wkf-flow`, `wkf-pg` et `wkf-llm` chacun dans son conteneur, et pour `wkf-flow` et `wkf-llm` constate l'absence de `caqti` ; la sortie liste les paquets installés par ordre.
+
+**EXG-DIST-002** — Les dépendances d'un paquet d'extension envers `wkf` DOIVENT s'écrire avec une borne basse et une borne haute (`>= X.Y.Z & < X.(Y+1).0`) ; celles envers un autre paquet du même dépôt, `(= :version)`.
+**Justification** : mesuré (§7.6) : avec les deux bornes, opam refuse un cœur plus ancien, plus récent ou sans numéro (installé en `dev`) ; une borne basse seule laisserait passer ce dernier. Entre deux dépôts, `(= :version)` n'existe pas.
+**Critère d'acceptation** : le `.opam` engendré de chaque paquet porte `"wkf" {>= "0.2.0" & < "0.3.0"}` ; un test de `installer.sh` épingle un faux cœur en 0.1.0, en 0.3.0 et sans version, et constate le refus des trois.
+
+**EXG-DIST-003** — Le `dune-project` de `wkf` DOIT porter `(version X.Y.Z)` à chaque commit qu'un hôte ou une extension peut épingler, élevé selon la règle de numérotation de §7.6, et le commit qui livre une version DOIT porter l'étiquette `v<version>`.
+**Justification** : sans numéro, le cœur s'installe en `dev` et les bornes d'EXG-DIST-002 ne protègent plus ; sans étiquette, rien ne rattache un numéro à un commit.
+**Critère d'acceptation** : `grep '^version:' wkf.opam` rend le numéro de `dune-project` ; `git describe --exact-match` sur le commit d'une version rend `v<version>` ; `CHANGES.md` a une rubrique pour chaque numéro.
+
+**EXG-DIST-004** — Chaque paquet qui fournit du SQL DOIT l'installer dans `share/<paquet>/`, avec l'empreinte de son contenu dans l'en-tête, et l'hôte qui le recopie DOIT y reporter cette empreinte.
+**Justification** : c'est le mécanisme de `schema/wkf.sql` au commit `c64eb51` ; le généraliser évite qu'une copie diverge sans bruit.
+**Critère d'acceptation** : pour `wkf` et `wkf-pg`, `sha1sum` du fichier installé égale l'empreinte de l'en-tête.
+
+**EXG-DIST-005** — Un changement du contrat du cœur DOIT être poussé et numéroté dans `wkf` avant le commit du dépôt des extensions qui le consomme, et ce commit DOIT élever le fichier `WKF_COMMIT` au commit du cœur qui le porte.
+**Justification** : deux dépôts n'ont pas de commit commun ; l'ordre de publication et le fichier `WKF_COMMIT` sont ce qui tient lieu de commit atomique. Sans eux, un commit des extensions peut ne compiler contre aucun commit du cœur.
+**Critère d'acceptation** : `dune build @all @runtest` du dépôt des extensions, sur un switch où `wkf` est épinglé au commit de `WKF_COMMIT`, passe à chaque commit de la branche (`git rebase --exec` sur la série).
+
+**EXG-DIST-006** — Un hôte DOIT épingler chaque dépôt sur un commit, et tous les paquets qu'il emploie d'un même dépôt sur le même commit.
+**Justification** : mesuré (§7.6) : épingler un seul paquet d'un dépôt à trois `.opam` est possible, et laisse les deux autres à leur état antérieur ; `(= :version)` ne distingue pas deux commits de même numéro.
+**Critère d'acceptation** : la ligne d'épinglage de [R5] ne contient qu'une variable de commit par dépôt ; `tests-wkf.sh` de l'hôte constate que le commit installé de chaque paquet est celui de la variable de son dépôt (`opam show --field=pin <paquet>`).
+
+**Développement local.** Les deux dépôts s'épinglent par `opam pin add --kind=path` ; les numéros de version sont lus dans les fichiers de l'arbre de travail, et un pin ne suit pas les modifications (`opam reinstall` après chacune). Le dépôt des extensions exige un `wkf` installé dans la série de ses bornes : tant que `0.2.0~f2` n'est pas fermé en `0.2.0`, les extensions ne se construisent pas, ce qui est voulu (EXG-DIST-005).
+
+**Dépôt opam.** Ni cette disposition ni un dépôt par paquet ne l'exigent : le pin suffit. Un dépôt opam (`opam-repository` ou un dépôt à soi) n'apporterait que la résolution par nom et par version, sans pin ; il ne devient utile que si un tiers installe un de ces paquets (PO-R3).
 
 ## 8. Non-régression et retour arrière
 
@@ -448,11 +514,19 @@ Options : MD5 du texte stocké ; MD5 de l'écriture atdgen ; MD5 de l'écriture 
 **CC-R10 — Le rejeu passe par une branche, jamais par la même traversée.**
 Options : permettre à `wkf_save_state` de tronquer les étapes au-delà de la trace reçue ; refuser une trace raccourcie. Retenu : le refus (F0.9). Tronquer effacerait la trace de ce qui s'est passé, que [R2] EXG-FON-107 protège ; le rejeu ouvre une traversée nouvelle par `Fork.open_`.
 
+**CC-R11 — Deux dépôts : le cœur seul, les trois extensions ensemble.**
+Options : (A) un dépôt, quatre paquets ; (B) quatre dépôts ; (C) deux dépôts, `wkf` seul et un dépôt pour `wkf-flow`, `wkf-pg` et `wkf-llm` ; (D) C et un dépôt opam. Retenu : C. La séparation en **paquets** est nécessaire : sans elle, l'hôte qui n'a pas de base recevrait `caqti`, et celui qui n'appelle pas de modèle recevrait les messages (CC-01 de [R2]). A a été retenue puis écartée le 16 décembre 2026 : `wkf` est un projet indépendant, un moteur de graphes sans stockage ni domaine dont `check_separation.sh` fait un engagement, et y loger un moteur de graphes à état et une couche de messages de modèle change ce qu'il est. B sépare ce qui évolue ensemble : `wkf-pg` et `wkf-llm` dépendent tous deux de `wkf-flow`, et un changement de ses signatures touche les deux dans le même commit ; B n'a de sens que le jour où un tiers veut l'un sans l'autre (PO-R3). D ajoute un dépôt opam à tenir pour résoudre ce que le pin résout déjà.
+Ce que C coûte : un commit atomique entre cœur et extensions n'existe plus. Le contrat que les extensions demandent au cœur est une liste finie (§7.5, §7.1) ; il se publie en numéro de version, avec bornes (EXG-DIST-002, 003), et l'ordre de publication est fixé (EXG-DIST-005). Le passage de C à B se fait par `git subtree split` d'un répertoire, qui conserve l'historique, et ne casse pas l'hôte dont les noms de paquets ne changent pas.
+
+**CC-R12 — Des numéros de version réels, avec bornes des deux côtés.**
+Options : épingler par commit seul, sans numéro ; numéro et borne basse ; numéro et deux bornes. Retenu : numéro et deux bornes. Sans numéro, le cœur s'installe en `dev` et toute contrainte de version est vide de sens ; avec une borne basse seule, un cœur sans numéro passerait, opam classant `dev` au-dessus de tout nombre (§7.6). L'hôte continue d'épingler par commit, jamais par étiquette ni par branche ([R5]) : le numéro garde la cohérence des paquets entre eux, le commit garde ce qui a été vérifié.
+
 ## 10. Hypothèses et dépendances
 
 - **H-R1** : le comportement d'atdgen décrit en [R4] (omission des valeurs par défaut, champs inconnus ignorés) vaut pour toute la série 2 ; il est vérifié par EXG-COMP-001 et EXG-COMP-007 à chaque lot, pas supposé.
 - **H-R2** : `Lwt.with_value` rétablit la valeur d'une clé dans chaque rappel créé dans sa portée, et une portée intérieure masque l'extérieure ; une traversée fille jouée dans un handler a donc ses propres informations d'exécution.
 - **H-R3** : `jsonb` rend, pour un même contenu, le même texte ; `wkf_graph_json` est donc stable d'un appel à l'autre (vérifié par l'étape 4 de §8.3).
+- **H-R5** : le comportement d'opam mesuré en §7.6 (opam 2.5.0) est celui de l'image de construction de l'hôte (`ocaml/opam:ubuntu-24.04-ocaml-5.3`) ; la version d'opam de cette image n'est pas relevée. `installer.sh` (EXG-DIST-001) le contrôle au lot F3, avant tout autre travail sur `wkf-flow`.
 - **H-R4** : la capture des témoins au commit `c64eb51` se fait sur la machine de développement, avec les versions de [R2] §5.1 ; la comparaison ne dépend pas de la version d'OCaml, les observations étant des textes.
 
 ## 11. Risques
@@ -465,24 +539,30 @@ Options : permettre à `wkf_save_state` de tronquer les étapes au-delà de la t
 | RQ-R4 | Retour arrière après l'adoption de `retry` | faible | retentative perdue sans erreur | EXG-NREG-005 |
 | RQ-R5 | Un hôte construit littéralement `Trail.step`, `State.t` ou un enregistrement de `Definition` | moyenne pour du code de test | rupture de source | §7.1 ; geste dans `CHANGES.md` |
 | RQ-R6 | Le surcoût de la clé Lwt et du compte de visites se mesure mal sur des handlers immédiats | faible | chiffre bruité | banc de 10 000 traversées, médiane |
+| RQ-R7 | Un contrat du cœur change sans élévation du numéro, ou deux commits portent le même numéro | moyenne | une extension compile contre un cœur qu'elle ne connaît pas : `Library … not found` ou, pire, comportement mixte | EXG-DIST-003 et 005 ; `WKF_COMMIT` ; `rebase --exec` à chaque commit des extensions |
 
 ## 12. Points ouverts
 
 | Id | Question | Responsable de la décision |
 |---|---|---|
 | PO-R1 | `bisect_ppx` comme dépendance de test (`:with-test`) pour EXG-NREG-003, ou mesure ponctuelle hors `dune-project` | P.-A. Voye |
-| PO-R2 | Numérotation des versions : le paquet reste épinglé par commit ; faut-il en plus une version (`0.2.0` après F2) dans `dune-project` et `CHANGES.md` | P.-A. Voye |
+| PO-R3 | Un tiers installera-t-il un jour `wkf-flow`, `wkf-pg` ou `wkf-llm` sans les autres, ou voudra-t-il un rythme de publication distinct : si oui, un dépôt par paquet (option B de CC-R11) ; si un tiers installe l'un des paquets, publication sur un dépôt opam | P.-A. Voye |
+| PO-R4 | Nom du dépôt des extensions (à fixer avant le lot F3) | P.-A. Voye |
+| PO-R5 | Lieu des specs : elles restent dans le dépôt `wkf` tant que le dépôt des extensions n'existe pas ; ensuite, `SPEC-flow.md` §6.4 à §6.7 et la part de `SPEC-flow-realisation.md` qui concerne les extensions partent-elles dans le second dépôt | P.-A. Voye |
 
-## 13. Amendements portés dans [R2] version 0.2
+## 13. Amendements portés dans [R2] versions 0.2 et 0.3
 
 - §5.2 : les chiffres de l'hôte de référence, relevés le 15 décembre 2026 (douze graphes actifs sur treize) ;
 - EXG-FON-019 : la visite refusée compte dans `visited` et laisse une étape d'échec (CC-R05) ;
 - EXG-FON-102 : la colonne `attempt` de `wkf_checkpoint` est retirée (CC-R04) ;
 - EXG-FON-206 et §11 : `Graph_reference_cycle` relève du catalogue de `wkf-flow`, le cœur reçoit `Unknown_graph_reference` (CC-R07) ;
-- §3 : ce document y est référencé.
+- §3 : ce document y est référencé ;
+- CC-01 : deux dépôts au lieu d'un (CC-R11, version 0.3) ; EXG-EXP-002 : prouvé par EXG-DIST-001 ; EXG-EXP-003 : un script par dépôt, chacun couvrant ses répertoires.
 
 ## 14. Historique des révisions
 
 | Version | Date | Auteur | Nature |
 |---|---|---|---|
 | 0.1 | 2026-12-15 | P.-A. Voye (rédaction assistée) | rédaction initiale, d'après [R2] 0.1 et le code au commit `c64eb51` |
+| 0.2 | 2026-12-15 | P.-A. Voye (rédaction assistée) | §7.6 distribution (dépôts, paquets opam, épinglage, variante de dépôts séparés), EXG-DIST-001 à 005, CC-R11, H-R5, RQ-R7, PO-R3 |
+| 0.3 | 2026-12-16 | P.-A. Voye (rédaction assistée) | disposition en deux dépôts (CC-R11 réécrit, CC-R12), §7.6 réécrit d'après des mesures opam, EXG-DIST-001 à 006 (bornes de version, numérotation du cœur, ordre de publication, `WKF_COMMIT`), H-R5 réduite, RQ-R7 reformulé, PO-R2 tranché, PO-R3 reformulé, PO-R4 et PO-R5 ajoutés ; `(version 0.1.0)` et correction de `source` dans `dune-project` |

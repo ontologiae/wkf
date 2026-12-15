@@ -1,6 +1,6 @@
 # wkf-flow : persistance, flux, composition et agents au-dessus de wkf — spécification
 
-> **Statut au 15 décembre 2026 : proposition, aucun lot engagé.** Version 0.2. La réalisation module par module et la non-régression sont dans `SPEC-flow-realisation.md` ([R6]).
+> **Statut au 15 décembre 2026 : proposition, aucun lot engagé.** Version 0.3. La réalisation module par module et la non-régression sont dans `SPEC-flow-realisation.md` ([R6]).
 
 ## 1. Objet du document
 
@@ -27,7 +27,7 @@ Il fixe pour chaque fonction l'endroit où elle s'implémente (cœur ou paquet),
 - un serveur d'exécution, un fichier de déploiement à la manière de `langgraph.json`, une interface de type Studio ;
 - une liaison à un fournisseur de modèle de langage : `wkf-llm` définit une signature, l'hôte l'implémente ;
 - le chiffrement des points de reprise au repos : l'hôte retire le contexte avant écriture s'il le juge sensible ([R1] §8.5), et le chiffrement de la base relève de son exploitation ;
-- tout ce qui touche à un domaine applicatif : la règle de séparation de [R1] (« Ce document ne nomme jamais… ») vaut pour ce document et pour les quatre paquets.
+- tout ce qui touche à un domaine applicatif : la règle de séparation de [R1] (« Ce document ne nomme jamais… ») vaut pour ce document et pour les quatre paquets, dans leurs deux dépôts.
 
 ## 3. Documents de référence
 
@@ -36,7 +36,7 @@ Il fixe pour chaque fonction l'endroit où elle s'implémente (cœur ou paquet),
 - [R3] caqti 2.2.4, `caqti-driver-postgresql/lib/caqti_driver_postgresql.ml`, l. 865-866 : une seconde requête lancée sur une connexion occupée lève `Invalid concurrent usage of PostgreSQL connection detected.`.
 - [R4] PostgreSQL 18.7, version de l'environnement de recette.
 - [R5] RFC 2119, *Key words for use in RFCs to Indicate Requirement Levels*, transposée au §3.1.
-- [R6] `SPEC-flow-realisation.md`, dépôt `wkf`, version 0.1 du 15 décembre 2026 : conception détaillée, exigences de compatibilité, témoins et retour arrière.
+- [R6] `SPEC-flow-realisation.md`, dépôt `wkf`, version 0.3 du 16 décembre 2026 : conception détaillée, exigences de compatibilité, témoins et retour arrière.
 
 ### 3.1 Vocabulaire normatif
 
@@ -403,9 +403,9 @@ Les exigences sont numérotées par paquet : `EXG-FON-0xx` pour le cœur, `1xx` 
 **Justification** : ce qui manque au `depends` ne se voit pas sur la machine de l'auteur ([R1] §12.1).
 **Critère d'acceptation** : `opam install` de chaque paquet dans un conteneur vierge.
 
-**EXG-EXP-003** — `check_separation.sh` DOIT couvrir les répertoires des quatre paquets.
-**Justification** : la règle de séparation vaut pour toute la bibliothèque.
-**Critère d'acceptation** : le script échoue quand un mot du domaine est ajouté à un commentaire de `wkf-flow`.
+**EXG-EXP-003** — Chacun des deux dépôts DOIT avoir son `check_separation.sh`, qui couvre les répertoires de ses paquets (`lib` pour `wkf` ; `wkf-flow`, `wkf-pg` et `wkf-llm` pour les extensions).
+**Justification** : la règle de séparation vaut pour tout le code, et un dépôt ne lit pas l'arbre de l'autre.
+**Critère d'acceptation** : chaque script échoue quand un mot du domaine est ajouté à un commentaire d'un de ses paquets (`wkf-flow` pour le second).
 
 **EXG-EXP-004** — Chaque lot (§10) DOIT arriver avec ses tests, et chaque suite DOIT être validée en cassant volontairement le code qu'elle couvre, le constat consigné dans le journal des travaux.
 **Justification** : une suite qui passe sur du code cassé est pire que pas de tests.
@@ -421,8 +421,8 @@ Les exigences sont numérotées par paquet : `EXG-FON-0xx` pour le cœur, `1xx` 
 
 ## 7. Choix de conception
 
-**CC-01 — Un dépôt, quatre paquets opam.**
-Options : un paquet unique ; un dépôt par paquet ; un dépôt à plusieurs paquets. Retenu : un dépôt, quatre paquets (`wkf`, `wkf-pg`, `wkf-flow`, `wkf-llm`), dans le même `dune-project`. Le paquet unique imposerait caqti à qui n'a pas de base et un module de messages de modèle à qui n'en appelle pas. Les dépôts séparés multiplieraient les commits à épingler chez l'hôte, alors que les ajouts au cœur et les paquets évoluent ensemble.
+**CC-01 — Quatre paquets opam dans deux dépôts.**
+Options : un paquet unique ; un dépôt par paquet ; un dépôt à plusieurs paquets ; deux dépôts. Retenu : quatre paquets (`wkf`, `wkf-pg`, `wkf-flow`, `wkf-llm`), `wkf` dans son dépôt, projet indépendant et minimal, et les trois autres ensemble dans un second dépôt, qui épingle le premier. Le paquet unique imposerait caqti à qui n'a pas de base et un module de messages de modèle à qui n'en appelle pas. Un dépôt par paquet séparerait `wkf-pg` et `wkf-llm` de `wkf-flow`, dont ils dépendent et avec lequel ils évoluent. Un dépôt unique ferait du moteur de graphes un cadriciel de graphes à état et de messages de modèle, ce que son contrôle de séparation exclut. Le contrat entre le cœur et les extensions est une liste finie, publiée en numéro de version avec bornes ; la distribution (épinglage, numérotation, ordre de publication, conditions de réexamen de ce choix) est détaillée en [R6] §7.6, CC-R11 et CC-R12.
 
 **CC-02 — Le parallélisme dans un nœud, pas dans la marche.**
 Options : super-étapes parallèles à la manière de Pregel ([R2], `pregel`) ; éventail logé dans un nœud composite. Retenu : l'éventail. Les super-étapes exigent des canaux, des réducteurs appliqués à l'écriture, une super-étape transactionnelle et des écritures en attente pour les nœuds réussis d'une étape en échec ; elles rompent la règle d'un seul nœud en vol sur laquelle reposent les deux points de reprise de [R1] §8.2. L'éventail garde la marche séquentielle : chaque fille est une traversée ordinaire, avec ses propres points de reprise. Ce que l'on perd : la jonction de branches parallèles de longueurs différentes en un nœud quelconque (`defer` de [R2]), qui s'exprime en éventail sur des sous-graphes.
@@ -536,3 +536,4 @@ Sans rupture :
 |---|---|---|---|
 | 0.1 | 2026-12-14 | P.-A. Voye (rédaction assistée) | rédaction initiale, d'après [R2] et l'existant au commit `c64eb51` |
 | 0.2 | 2026-12-15 | P.-A. Voye (rédaction assistée) | amendements issus de la conception détaillée ([R6] §13) : chiffres de l'hôte de référence, visite refusée comptée, colonne `attempt` retirée, cycle de références confié au catalogue de `wkf-flow` |
+| 0.3 | 2026-12-16 | P.-A. Voye (rédaction assistée) | deux dépôts : CC-01 réécrit, EXG-EXP-003 par dépôt ; renvoi à [R6] 0.3 |
