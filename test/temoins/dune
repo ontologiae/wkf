@@ -18,3 +18,23 @@
  (name generate)
  (modules generate)
  (libraries yojson))
+
+; The state reader of commit c64eb51, kept to prove that a state written by a
+; later lot is still read by it (EXG-COMP-007): that is what makes going back
+; to c64eb51 possible.
+(rule
+ (targets state_c64eb51_t.ml state_c64eb51_t.mli)
+ (deps state_c64eb51.atd)
+ (action
+  (run atdgen -t %{deps})))
+
+(rule
+ (targets state_c64eb51_j.ml state_c64eb51_j.mli)
+ (deps state_c64eb51.atd)
+ (action
+  (run atdgen -j -j-std %{deps})))
+
+(library
+ (name old_reader)
+ (modules state_c64eb51_t state_c64eb51_j)
+ (libraries atdgen-runtime yojson))

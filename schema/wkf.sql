@@ -252,6 +252,13 @@ create table if not exists wkf_traversal_step (
   primary key (traversal_id, seq)
 );
 
+-- Added by lot F0 of SPEC-flow, for a database created before: the digest of
+-- the graph a state was written under (a resume under a changed graph is
+-- refused unless accepted), and what a node that returned "await" waits for.
+-- Nullable: a state written before either existed has neither.
+alter table wkf_traversal add column if not exists graph_digest text;
+alter table wkf_traversal add column if not exists pending jsonb;
+
 create index if not exists wkf_traversal_unfinished
   on wkf_traversal (graph_id, updated_at)
   where status in ('running', 'ready');
@@ -281,12 +288,18 @@ $$;
 -- The checkpoint, host side: takes the state the engine handed over and makes
 -- the tables say the same thing. Steps are appended, never rewritten -- a
 -- trail that could be edited would not be a trail.
+--
+-- Which is also why a state whose trail is SHORTER than what is stored is
+-- refused: it comes from a rewind (Wkf.State.rewind), and saving it here would
+-- leave rows the state no longer carries, or erase what happened. A replay
+-- goes on a new traversal -- a fork -- and the original keeps its trail.
 create or replace function wkf_save_state(p_traversal bigint, p_state jsonb)
 returns void
 language plpgsql as $$
 declare
   v_graph text;
   v_known int;
+  v_carried int;
 begin
   select g.name into v_graph
   from wkf_traversal t join wkf_graph g on g.id = t.graph_id
@@ -302,17 +315,24 @@ begin
       p_traversal, v_graph, p_state ->> 'graph';
   end if;
 
-  update wkf_traversal set
-    status     = (p_state ->> 'status')::wkf_traversal_status,
-    node       = p_state ->> 'node',
-    price      = (p_state ->> 'price')::int,
-    visited    = coalesce((p_state ->> 'visited')::int, 0),
-    context    = coalesce(p_state -> 'context', 'null'::jsonb),
-    reason     = p_state ->> 'reason',
-    updated_at = now()
-  where id = p_traversal;
-
   select count(*) into v_known from wkf_traversal_step where traversal_id = p_traversal;
+  v_carried := jsonb_array_length(coalesce(p_state -> 'trail', '[]'::jsonb));
+  if v_carried < v_known then
+    raise exception 'traversal %: the state carries % step(s) and % are already stored; a trail is never shortened -- replay a rewound state on a new traversal (a fork)',
+      p_traversal, v_carried, v_known;
+  end if;
+
+  update wkf_traversal set
+    status       = (p_state ->> 'status')::wkf_traversal_status,
+    node         = p_state ->> 'node',
+    price        = (p_state ->> 'price')::int,
+    visited      = coalesce((p_state ->> 'visited')::int, 0),
+    context      = coalesce(p_state -> 'context', 'null'::jsonb),
+    reason       = p_state ->> 'reason',
+    graph_digest = p_state ->> 'graph_digest',
+    pending      = p_state -> 'pending',
+    updated_at   = now()
+  where id = p_traversal;
 
   insert into wkf_traversal_step (traversal_id, seq, node, handler, output, failure)
   select p_traversal, s.ord::int,
@@ -346,6 +366,8 @@ language sql stable as $$
     || case when t.node   is null then '{}'::jsonb else jsonb_build_object('node', t.node) end
     || case when t.price  is null then '{}'::jsonb else jsonb_build_object('price', t.price) end
     || case when t.reason is null then '{}'::jsonb else jsonb_build_object('reason', t.reason) end
+    || case when t.graph_digest is null then '{}'::jsonb else jsonb_build_object('graph_digest', t.graph_digest) end
+    || case when t.pending is null then '{}'::jsonb else jsonb_build_object('pending', t.pending) end
   from wkf_traversal t join wkf_graph g on g.id = t.graph_id
   where t.id = p_traversal;
 $$;

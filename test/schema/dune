@@ -1,0 +1,3 @@
+(executable
+ (name read_state)
+ (libraries wkf old_reader yojson))

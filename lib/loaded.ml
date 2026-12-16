@@ -11,6 +11,7 @@ type t = {
   start : string;
   nodes : (string, node) Hashtbl.t;
   dag : Dag.t;
+  digest : string;
 }
 
 type error =
@@ -152,6 +153,22 @@ let check_failure_policy known (n : Definition.node) =
       [ Unknown_failure_target { node = n.name; target } ]
   | _ -> []
 
+(* The digest of a graph (SPEC-flow-realisation F0.5, CC-R09): MD5 of the
+   atdgen writing, every configuration with its keys sorted recursively. The
+   writing fixes the order of the graph's own fields; a configuration is an
+   abstract JSON whose key order depends on where it was stored (jsonb sorts,
+   a file does not), and two storages of the same graph must agree. *)
+let rec canonical (j : Yojson.Safe.t) : Yojson.Safe.t =
+  match j with
+  | `Assoc fields ->
+      `Assoc (List.sort (fun (a, _) (b, _) -> String.compare a b) (List.map (fun (k, v) -> (k, canonical v)) fields))
+  | `List l -> `List (List.map canonical l)
+  | other -> other
+
+let digest_of (g : Definition.t) =
+  let g = { g with nodes = List.map (fun (n : Definition.node) -> { n with config = canonical n.config }) g.nodes } in
+  Digest.to_hex (Digest.string (Definition_j.string_of_graph g))
+
 let of_graph ?(registry = Registry.default) (g : Definition.t) =
   let known, duplicate_errors = index_nodes g in
   let edges, edge_errors = index_edges g known in
@@ -227,7 +244,7 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
                 else None)
               g.nodes
         in
-        Ok ({ graph = g; start; nodes = prepared; dag }, warnings)
+        Ok ({ graph = g; start; nodes = prepared; dag; digest = digest_of g }, warnings)
   | _ -> Error (structural @ handler_errors)
 
 let graph t = t.graph
@@ -235,3 +252,4 @@ let start t = t.start
 let find t name = Hashtbl.find_opt t.nodes name
 let node_names t = Definition.node_names t.graph
 let successors t name = Dag.successors t.dag name
+let digest t = t.digest

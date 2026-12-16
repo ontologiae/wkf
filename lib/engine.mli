@@ -31,12 +31,28 @@ type outcome =
   | Completed of { trail : Trail.t; price : int option }
   | Interrupted of { trail : Trail.t; node : string; reason : string }
       (** [node] is where it stopped. The trail is returned in {e every} case. *)
-  | Suspended of { trail : Trail.t; node : string; reason : string; price : int option }
+  | Suspended of {
+      trail : Trail.t;
+      node : string;
+      reason : string;
+      price : int option;
+      pending : Yojson.Safe.t option;
+    }
       (** A node asked to go on later, through the reserved field ["suspend"]
           (its reason). [node] is the one a {!resume} will run first; nothing is
           in flight, and the last checkpoint said [`Suspended] there. [price] is
           the price as it stood: whether the part already done is billed is the
-          host's decision, since only the host knows what the pause is for. *)
+          host's decision, since only the host knows what the pause is for.
+
+          A node may also stop the traversal {e on itself}, through ["await"]
+          (its reason) and ["pending"] (what it waits for): it has not finished
+          its work, no step is added for it, [node] is that node, and a resume
+          runs it again from its beginning -- which only a node declared
+          [on_resume: rerun] may ask. [pending] is [None] for ["suspend"]. *)
+  | Drained of { trail : Trail.t; node : string; reason : string; price : int option }
+      (** The host asked for a drain ({!Control.request_drain}); the node in
+          flight finished, the [`Ready] checkpoint of [node] was written, and a
+          {!resume} starts there with nothing lost and nothing repeated. *)
 
 type checkpoint = State.t -> (unit, string) result Lwt.t
 (** Where the host writes the state of a traversal down.
@@ -55,6 +71,7 @@ type checkpoint = State.t -> (unit, string) result Lwt.t
 val run :
   ?on_event:(Event.t -> unit) ->
   ?checkpoint:checkpoint ->
+  ?control:Control.t ->
   Loaded.t ->
   context:Yojson.Safe.t ->
   outcome Lwt.t
@@ -77,11 +94,15 @@ val run :
     budget is exhausted.
 
     [on_event] sees everything worth logging, a failure included whatever the
-    node's policy. *)
+    node's policy.
+
+    [control] lets the host drain the traversal: see {!Control}. *)
 
 val resume :
   ?on_event:(Event.t -> unit) ->
   ?checkpoint:checkpoint ->
+  ?control:Control.t ->
+  ?accept_changed:bool ->
   ?context:Yojson.Safe.t ->
   Loaded.t ->
   State.t ->
@@ -104,7 +125,8 @@ val resume :
     [context] defaults to the one the state carries.
 
     [Error] when the state does not belong to this graph, names a node the
-    graph no longer has, or is already over -- see {!State.check}. *)
+    graph no longer has, is already over, or was written under another version
+    of the graph and [accept_changed] is not true -- see {!State.check}. *)
 
 val trail : outcome -> Trail.t
 (** The trail, whatever the outcome: every outcome carries one. *)

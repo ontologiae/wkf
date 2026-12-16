@@ -99,3 +99,9 @@ module Event = Event
 
 module Dot = Dot
 (** Drawing the graph, so that its shape can be looked at. *)
+
+module Run = Run
+(** What a handler can know about, and say during, the traversal it runs in. *)
+
+module Control = Control
+(** Asking running traversals to stop cleanly at the next node boundary. *)

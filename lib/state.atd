@@ -54,4 +54,11 @@ type state = {
      holds what you would rather not keep, and hand it back yourself on resume. *)
   ~context <ocaml default="`Null"> : json;
   ?reason : string option;
+  (* MD5 of the loaded graph's canonical writing (SPEC-flow EXG-FON-008): a
+     resume under a graph that has changed since is refused unless the caller
+     accepts it. Absent from a state written before the digest existed. *)
+  ?graph_digest : string option;
+  (* What a node that returned "await" waits for: the payload a host shows to
+     whoever must answer. *)
+  ?pending : json option;
 }

@@ -4,7 +4,7 @@
 
 ; The number the packages of this host's dependants constrain on (SPEC-flow-realisation.md §7.6).
 ; Raised, and tagged v<number> in git, whenever the public contract of the core changes.
-(version 0.1.0)
+(version 0.2.0~f0)
 
 (generate_opam_files true)
 

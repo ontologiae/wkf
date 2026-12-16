@@ -1,7 +1,7 @@
 type t =
   | Traversal_started of { graph : string; node : string }
   | Node_started of { node : string; handler : string }
-  | Node_finished of { node : string; handler : string }
+  | Node_finished of { node : string; handler : string; output : Yojson.Safe.t }
   | Node_failed of {
       node : string;
       handler : string;
@@ -20,10 +20,15 @@ type t =
   | Traversal_interrupted of { node : string; reason : string }
   | Traversal_suspended of { after : string; next : string; reason : string }
   | Suspension_ignored of { node : string; reason : string }
+  | Node_emitted of { node : string; visit : int; attempt : int; payload : Yojson.Safe.t }
+  | Drain_requested of { reason : string }
+  | Traversal_drained of { node : string; reason : string }
+  | Traversal_awaiting of { node : string; reason : string }
+  | Resumed_without_digest of { graph : string; node : string }
 
 let level = function
   | Node_failed _ | Traversal_interrupted _ | Budget_exhausted _ | Checkpoint_refused _ -> `Error
-  | Node_rerun_after_cut _ -> `Warning
+  | Node_rerun_after_cut _ | Resumed_without_digest _ -> `Warning
   | Price_raise_refused _ | Terminal_named_next _ | Suspension_ignored _ -> `Warning
   | _ -> `Info
 
@@ -31,7 +36,7 @@ let to_string = function
   | Traversal_started { graph; node } ->
       Printf.sprintf "traversal of graph %S started at node %S" graph node
   | Node_started { node; handler } -> Printf.sprintf "node %S (%s) started" node handler
-  | Node_finished { node; handler } -> Printf.sprintf "node %S (%s) returned" node handler
+  | Node_finished { node; handler; output = _ } -> Printf.sprintf "node %S (%s) returned" node handler
   | Node_failed { node; handler; message; policy } ->
       Printf.sprintf "node %S (%s) failed: %s [on_failure: %s]" node handler message
         (Definition.string_of_on_failure policy)
@@ -68,3 +73,10 @@ let to_string = function
       Printf.sprintf
         "node %S asked to suspend (%s) with nothing left to run; the traversal completes instead"
         node reason
+  | Node_emitted { node; visit; attempt; payload = _ } ->
+      Printf.sprintf "node %S emitted (visit %d, attempt %d)" node visit attempt
+  | Drain_requested { reason } -> Printf.sprintf "drain requested: %s" reason
+  | Traversal_drained { node; reason } -> Printf.sprintf "drained before %S: %s" node reason
+  | Traversal_awaiting { node; reason } -> Printf.sprintf "awaiting at %S: %s" node reason
+  | Resumed_without_digest { graph; node } ->
+      Printf.sprintf "resumed %S of graph %S from a state that carries no graph digest" node graph

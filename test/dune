@@ -1,6 +1,7 @@
-(test
- (name test_wkf)
- (libraries wkf temoins alcotest lwt lwt.unix yojson str)
+(tests
+ (names test_wkf test_flow)
+ (modules handlers test_wkf test_flow)
+ (libraries wkf temoins old_reader alcotest lwt lwt.unix yojson str)
  (deps
   (source_tree temoins/corpus)
   (source_tree temoins/attendus)))

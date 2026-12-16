@@ -82,3 +82,8 @@ val successors : t -> string -> string list
     what the static checks and {!Wkf.Cost} see. Routing by ["next"] from a node
     that declares no route is invisible to them by construction: such a handler
     may name any node, and the node budget is what stands behind that. *)
+
+val digest : t -> string
+(** The graph's digest: MD5, in hexadecimal, of its atdgen writing with every
+    configuration's keys sorted. A state carries the digest of the graph it was
+    written under, and {!State.check} refuses to resume it under another. *)

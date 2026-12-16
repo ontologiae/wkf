@@ -1,0 +1,507 @@
+(* The additions of SPEC-flow to the core, lot by lot: one group per
+   requirement. The 68 cases of commit c64eb51 stay in test_wkf.ml, untouched
+   but for the syntax retouches SPEC-flow-realisation §7.1 imposes. *)
+
+let contains s sub =
+  try
+    ignore (Str.search_forward (Str.regexp_string sub) s 0);
+    true
+  with Not_found -> false
+
+let check_contains what s sub =
+  Alcotest.(check bool) (Printf.sprintf "%s mentions %S (%s)" what sub s) true (contains s sub)
+
+(* A handler whose behaviour is an OCaml function, so that a test can make it
+   slow, count its calls, emit or wait. Its configuration is passed through. *)
+let fn_handler name f =
+  (module struct
+    let name = name
+
+    type config = Yojson.Safe.t
+
+    let read_config c = c
+    let run ~config ~context ~trail = f ~config ~context ~trail
+  end : Wkf.Registry.HANDLER)
+
+let registry_with handlers =
+  let r = Wkf.Registry.create () in
+  Wkf.Registry.register ~registry:r (module Handlers.Echo);
+  List.iter (fun h -> Wkf.Registry.register ~registry:r h) handlers;
+  r
+
+let graph_of_json json =
+  match Wkf.Graph.of_json_string json with Ok g -> g | Error e -> Alcotest.failf "graph refused: %s" e
+
+let load ?(handlers = []) json =
+  match Wkf.Loaded.of_graph ~registry:(registry_with handlers) (graph_of_json json) with
+  | Ok (l, _) -> l
+  | Error es -> Alcotest.failf "graph refused: %s" (String.concat "; " (List.map Wkf.Loaded.string_of_error es))
+
+let run ?on_event ?checkpoint ?control ?(context = `Assoc []) loaded =
+  Lwt_main.run (Wkf.Engine.run ?on_event ?checkpoint ?control loaded ~context)
+
+let resume ?on_event ?checkpoint ?control ?accept_changed loaded state =
+  match Lwt_main.run (Wkf.Engine.resume ?on_event ?checkpoint ?control ?accept_changed loaded state) with
+  | Ok o -> o
+  | Error m -> Alcotest.failf "resume refused: %s" (Wkf.State.string_of_mismatch m)
+
+let visited o = Wkf.Trail.visited (Wkf.Engine.trail o)
+let outcome_string = Wkf.Engine.string_of_outcome
+
+(* every state handed to the checkpoint, in order *)
+let recorder () =
+  let states = ref [] in
+  let checkpoint s =
+    states := s :: !states;
+    Lwt.return (Ok ())
+  in
+  (checkpoint, fun () -> List.rev !states)
+
+let three_nodes =
+  {|{ "name": "three", "nodes": [
+      { "name": "a", "handler": "echo", "start": true, "config": { "x": 1, "price": 9 } },
+      { "name": "b", "handler": "echo", "config": { "y": [1, 2] } },
+      { "name": "c", "handler": "echo", "terminal": true, "config": { "z": "end" } } ],
+    "edges": [ { "from": "a", "to": "b" }, { "from": "b", "to": "c" } ] }|}
+
+(* ---- EXG-FON-001 ---- *)
+
+let node_finished_carries_the_output () =
+  let loaded = load three_nodes in
+  let seen = ref [] in
+  let on_event = function
+    | Wkf.Event.Node_finished { node; output; _ } -> seen := (node, output) :: !seen
+    | _ -> ()
+  in
+  let o = run ~on_event loaded in
+  let expected = List.map (fun (s : Wkf.Trail.step) -> (s.node, s.output)) (Wkf.Engine.trail o) in
+  Alcotest.(check int) "as many outputs as steps" (List.length expected) (List.length !seen);
+  List.iter2
+    (fun (n, out) (n', out') ->
+      Alcotest.(check string) "node" n n';
+      Alcotest.(check string) "output" (Yojson.Safe.to_string out) (Yojson.Safe.to_string out'))
+    expected (List.rev !seen)
+
+let node_finished_text_carries_no_output () =
+  let e = Wkf.Event.Node_finished { node = "n"; handler = "h"; output = `Assoc [ ("secret", `String "zzz-private") ] } in
+  Alcotest.(check bool) "no output in the text" false (contains (Wkf.Event.to_string e) "zzz-private");
+  Alcotest.(check string) "the text of c64eb51" "node \"n\" (h) returned" (Wkf.Event.to_string e)
+
+(* ---- EXG-FON-002, 003 and the emission after return ---- *)
+
+let a_thousand_emissions_in_order () =
+  let talk =
+    fn_handler "talk" (fun ~config:_ ~context:_ ~trail:_ ->
+        for i = 1 to 1000 do
+          Wkf.Run.emit (`Int i)
+        done;
+        Lwt.return (Ok (`Assoc [])))
+  in
+  let loaded =
+    load ~handlers:[ talk ]
+      {|{ "name": "t", "nodes": [ { "name": "a", "handler": "talk", "start": true, "terminal": true } ] }|}
+  in
+  let log = ref [] in
+  let on_event = function
+    | Wkf.Event.Node_emitted { node; visit; attempt; payload } ->
+        Alcotest.(check string) "node" "a" node;
+        Alcotest.(check int) "visit" 1 visit;
+        Alcotest.(check int) "attempt" 1 attempt;
+        log := `Emitted payload :: !log
+    | Wkf.Event.Node_finished _ -> log := `Finished :: !log
+    | _ -> ()
+  in
+  ignore (run ~on_event loaded);
+  let log = List.rev !log in
+  Alcotest.(check int) "1000 emissions and one finish" 1001 (List.length log);
+  List.iteri
+    (fun i e ->
+      match e with
+      | `Emitted (`Int k) -> Alcotest.(check int) "in order" (i + 1) k
+      | `Finished -> Alcotest.(check int) "finished last" 1000 i
+      | `Emitted _ -> Alcotest.fail "unexpected payload")
+    log
+
+let emitting_outside_a_traversal () =
+  match Wkf.Run.emit (`String "lost") with
+  | () -> Alcotest.fail "an emission outside a traversal was accepted"
+  | exception Invalid_argument m ->
+      check_contains "the message" m "Wkf.Run.emit";
+      check_contains "the message" m "no traversal is in progress"
+
+let emitting_after_the_node_returned () =
+  let later, wake = Lwt.wait () in
+  let caught = ref None in
+  let leaky =
+    fn_handler "leaky" (fun ~config:_ ~context:_ ~trail:_ ->
+        Lwt.async (fun () ->
+            let open Lwt.Syntax in
+            let* () = later in
+            (try Wkf.Run.emit (`String "too late") with Invalid_argument m -> caught := Some m);
+            Lwt.return_unit);
+        Lwt.return (Ok (`Assoc [])))
+  in
+  let loaded =
+    load ~handlers:[ leaky ]
+      {|{ "name": "t", "nodes": [ { "name": "leaky_node", "handler": "leaky", "start": true, "terminal": true } ] }|}
+  in
+  let emitted = ref 0 in
+  ignore (run ~on_event:(function Wkf.Event.Node_emitted _ -> incr emitted | _ -> ()) loaded);
+  Lwt.wakeup wake ();
+  Alcotest.(check int) "nothing delivered" 0 !emitted;
+  match !caught with
+  | None -> Alcotest.fail "the late emission was not refused"
+  | Some m ->
+      check_contains "the message" m "leaky_node";
+      check_contains "the message" m "already returned"
+
+(* ---- EXG-FON-004 ---- *)
+
+let a_loop_leaves_before_the_budget () =
+  (* A node that names itself, until two visits are left. Without Run.info it
+     would run into the node budget and be interrupted. *)
+  let looping =
+    fn_handler "looping" (fun ~config:_ ~context:_ ~trail:_ ->
+        match Wkf.Run.info () with
+        | None -> Lwt.return (Error "no run information")
+        | Some i ->
+            let next = if i.budget - i.visited <= 2 then "out" else "spin" in
+            Lwt.return (Ok (`Assoc [ ("next", `String next); ("visit", `Int i.visit) ])))
+  in
+  let loaded =
+    load ~handlers:[ looping ]
+      {|{ "name": "loop", "node_budget": 8, "nodes": [
+          { "name": "spin", "handler": "looping", "start": true },
+          { "name": "out", "handler": "echo", "terminal": true } ] }|}
+  in
+  let o = run loaded in
+  (match o with Wkf.Engine.Completed _ -> () | o -> Alcotest.failf "not completed: %s" (outcome_string o));
+  Alcotest.(check int) "spun until two visits were left, then out" 7 (List.length (visited o));
+  Alcotest.(check (option int)) "the visit counts from 1" (Some 6)
+    (match Wkf.Trail.output (Wkf.Engine.trail o) "spin" with
+    | Some (`Assoc f) -> ( match List.assoc_opt "visit" f with Some (`Int v) -> Some v | _ -> None)
+    | _ -> None);
+  Alcotest.(check bool) "no information outside a handler" true (Wkf.Run.info () = None)
+
+(* ---- EXG-FON-005 ---- *)
+
+let a_drain_waits_for_the_node_in_flight () =
+  let control = Wkf.Control.create () in
+  let calls = ref 0 in
+  let slow =
+    fn_handler "slow" (fun ~config:_ ~context:_ ~trail:_ ->
+        incr calls;
+        let open Lwt.Syntax in
+        (* the drain arrives while this node works *)
+        Wkf.Control.request_drain control "deploying";
+        let* () = Lwt.pause () in
+        Lwt.return (Ok (`Assoc [ ("done", `Bool true) ])))
+  in
+  let loaded =
+    load ~handlers:[ slow ]
+      {|{ "name": "d", "nodes": [
+          { "name": "a", "handler": "slow", "start": true },
+          { "name": "b", "handler": "echo", "terminal": true } ],
+        "edges": [ { "from": "a", "to": "b" } ] }|}
+  in
+  let checkpoint, states = recorder () in
+  let events = ref [] in
+  let o = run ~on_event:(fun e -> events := Wkf.Event.to_string e :: !events) ~checkpoint ~control loaded in
+  (match o with
+  | Wkf.Engine.Drained { node = "b"; reason = "deploying"; trail; _ } ->
+      Alcotest.(check (list string)) "a finished" [ "a" ] (Wkf.Trail.visited trail)
+  | o -> Alcotest.failf "not drained before b: %s" (outcome_string o));
+  let last = List.nth (states ()) (List.length (states ()) - 1) in
+  Alcotest.(check string) "the last state is ready" "ready" (Wkf.State.string_of_status last.status);
+  Alcotest.(check (option string)) "at the next node" (Some "b") last.node;
+  Alcotest.(check bool) "the request is said" true (List.mem "drain requested: deploying" !events);
+  Alcotest.(check bool) "and its effect" true (List.mem "drained before \"b\": deploying" !events);
+  let o' = resume loaded last in
+  (match o' with Wkf.Engine.Completed _ -> () | o -> Alcotest.failf "resume: %s" (outcome_string o));
+  Alcotest.(check (list string)) "a is not run again" [ "a"; "b" ] (visited o');
+  Alcotest.(check int) "a ran once" 1 !calls
+
+(* ---- EXG-FON-006 and 007, EXG-COMP-011 ---- *)
+
+let waiting_graph on_resume =
+  Printf.sprintf
+    {|{ "name": "w", "nodes": [
+        { "name": "first", "handler": "echo", "start": true },
+        { "name": "wait", "handler": "waiting", "on_resume": %S },
+        { "name": "last", "handler": "echo", "terminal": true } ],
+      "edges": [ { "from": "first", "to": "wait" }, { "from": "wait", "to": "last" } ] }|}
+    on_resume
+
+let an_awaiting_node_is_run_again () =
+  let calls = ref 0 in
+  let waiting =
+    fn_handler "waiting" (fun ~config:_ ~context:_ ~trail:_ ->
+        incr calls;
+        if !calls = 1 then
+          Lwt.return (Ok (`Assoc [ ("await", `String "an answer"); ("pending", `Assoc [ ("question", `String "q?") ]) ]))
+        else Lwt.return (Ok (`Assoc [ ("answered", `Bool true) ])))
+  in
+  let loaded = load ~handlers:[ waiting ] (waiting_graph "rerun") in
+  let checkpoint, states = recorder () in
+  let o = run ~checkpoint loaded in
+  (match o with
+  | Wkf.Engine.Suspended { node = "wait"; reason = "an answer"; pending = Some (`Assoc [ ("question", `String "q?") ]); trail; _ } ->
+      Alcotest.(check (list string)) "no step for the waiting node" [ "first" ] (Wkf.Trail.visited trail)
+  | o -> Alcotest.failf "not awaiting on wait: %s" (outcome_string o));
+  let last = List.nth (states ()) (List.length (states ()) - 1) in
+  Alcotest.(check string) "suspended" "suspended" (Wkf.State.string_of_status last.status);
+  Alcotest.(check (option string)) "on the waiting node" (Some "wait") last.node;
+  Alcotest.(check int) "the waiting visit is not counted" 1 last.visited;
+  Alcotest.(check bool) "pending is written down" true (last.pending <> None);
+  let checkpoint', states' = recorder () in
+  let o' = resume ~checkpoint:checkpoint' loaded last in
+  (match o' with Wkf.Engine.Completed _ -> () | o -> Alcotest.failf "resume: %s" (outcome_string o));
+  Alcotest.(check (list string)) "one step for it" [ "first"; "wait"; "last" ] (visited o');
+  let final = List.nth (states' ()) (List.length (states' ()) - 1) in
+  Alcotest.(check int) "visited = distinct nodes" 3 final.visited;
+  Alcotest.(check int) "run twice" 2 !calls
+
+let awaiting_requires_rerun () =
+  let waiting = fn_handler "waiting" (fun ~config:_ ~context:_ ~trail:_ -> Lwt.return (Ok (`Assoc [ ("await", `String "x") ]))) in
+  let loaded = load ~handlers:[ waiting ] (waiting_graph "fail") in
+  match run loaded with
+  | Wkf.Engine.Interrupted { node = "wait"; reason; _ } ->
+      check_contains "the reason" reason "\"wait\"";
+      check_contains "the reason" reason "await";
+      check_contains "the reason" reason "on_resume: rerun"
+  | o -> Alcotest.failf "not interrupted: %s" (outcome_string o)
+
+let an_old_graph_returning_await_breaks_loudly () =
+  (* EXG-COMP-011: a handler of an existing host that happened to return
+     "await" in a graph that knows nothing of it (on_resume defaults to fail). *)
+  let loaded =
+    load
+      {|{ "name": "old", "nodes": [
+          { "name": "a", "handler": "echo", "start": true, "config": { "await": "x" } },
+          { "name": "b", "handler": "echo", "terminal": true } ],
+        "edges": [ { "from": "a", "to": "b" } ] }|}
+  in
+  match run loaded with
+  | Wkf.Engine.Interrupted { reason; _ } ->
+      check_contains "the reason" reason "await";
+      check_contains "the reason" reason "on_resume: rerun"
+  | o -> Alcotest.failf "not interrupted: %s" (outcome_string o)
+
+(* ---- EXG-FON-008 ---- *)
+
+let configured c =
+  Printf.sprintf
+    {|{ "name": "dg", "nodes": [
+        { "name": "a", "handler": "echo", "start": true, "config": { "suspend": "later", "k": %d } },
+        { "name": "b", "handler": "echo", "terminal": true } ],
+      "edges": [ { "from": "a", "to": "b" } ] }|}
+    c
+
+let a_changed_graph_is_refused_by_default () =
+  let loaded = load (configured 1) in
+  let checkpoint, states = recorder () in
+  ignore (run ~checkpoint loaded);
+  let last = List.nth (states ()) (List.length (states ()) - 1) in
+  Alcotest.(check (option string)) "the digest is written" (Some (Wkf.Loaded.digest loaded)) last.graph_digest;
+  let changed = load (configured 2) in
+  (match Lwt_main.run (Wkf.Engine.resume changed last) with
+  | Error (Wkf.State.Graph_changed { node; expected; found }) ->
+      Alcotest.(check string) "names the node" "b" node;
+      Alcotest.(check string) "the graph now" (Wkf.Loaded.digest changed) expected;
+      Alcotest.(check string) "the state's" (Wkf.Loaded.digest loaded) found;
+      check_contains "the text" (Wkf.State.string_of_mismatch (Graph_changed { node; expected; found })) "accept_changed"
+  | Error m -> Alcotest.failf "another refusal: %s" (Wkf.State.string_of_mismatch m)
+  | Ok _ -> Alcotest.fail "a changed graph was resumed");
+  (match resume ~accept_changed:true changed last with
+  | Wkf.Engine.Completed _ -> ()
+  | o -> Alcotest.failf "accepted resume: %s" (outcome_string o));
+  (* a state written before the digest existed *)
+  let events = ref [] in
+  (match resume ~on_event:(fun e -> events := e :: !events) changed { last with graph_digest = None } with
+  | Wkf.Engine.Completed _ -> ()
+  | o -> Alcotest.failf "resume without digest: %s" (outcome_string o));
+  Alcotest.(check bool) "and it is said" true
+    (List.exists (function Wkf.Event.Resumed_without_digest { node = "b"; graph = "dg" } -> true | _ -> false) !events)
+
+let the_digest_ignores_key_order () =
+  let a = load {|{ "name": "k", "nodes": [ { "name": "a", "handler": "echo", "start": true, "terminal": true, "config": { "x": 1, "y": { "p": 1, "q": 2 } } } ] }|}
+  and b = load {|{ "name": "k", "nodes": [ { "name": "a", "handler": "echo", "start": true, "terminal": true, "config": { "y": { "q": 2, "p": 1 }, "x": 1 } } ] }|}
+  and c = load {|{ "name": "k", "nodes": [ { "name": "a", "handler": "echo", "start": true, "terminal": true, "config": { "y": { "q": 3, "p": 1 }, "x": 1 } } ] }|} in
+  Alcotest.(check string) "same graph, keys in another order" (Wkf.Loaded.digest a) (Wkf.Loaded.digest b);
+  Alcotest.(check bool) "another configuration" false (String.equal (Wkf.Loaded.digest a) (Wkf.Loaded.digest c))
+
+(* ---- EXG-FON-009 ---- *)
+
+let four_nodes =
+  {|{ "name": "four", "nodes": [
+      { "name": "n0", "handler": "count", "start": true, "config": { "price": 40 } },
+      { "name": "n1", "handler": "count", "config": { "price": 30 } },
+      { "name": "n2", "handler": "count", "config": { "price": 35 } },
+      { "name": "n3", "handler": "count", "terminal": true, "config": { "price": 20 } } ],
+    "edges": [ { "from": "n0", "to": "n1" }, { "from": "n1", "to": "n2" }, { "from": "n2", "to": "n3" } ] }|}
+
+let rewinding_replays_from_a_step () =
+  let ran = ref [] in
+  let count =
+    fn_handler "count" (fun ~config ~context:_ ~trail ->
+        ran := List.length trail :: !ran;
+        Lwt.return (Ok config))
+  in
+  let loaded = load ~handlers:[ count ] four_nodes in
+  let checkpoint, states = recorder () in
+  let full = run ~checkpoint loaded in
+  let final_price = match full with Wkf.Engine.Completed { price; _ } -> price | o -> Alcotest.failf "%s" (outcome_string o) in
+  let completed = List.nth (states ()) (List.length (states ()) - 1) in
+  Alcotest.(check int) "four steps" 4 (List.length completed.trail);
+  let rewound = Wkf.State.rewind completed ~step:2 in
+  Alcotest.(check (option string)) "ready at the third node" (Some "n2") rewound.node;
+  Alcotest.(check int) "two steps kept" 2 (List.length rewound.trail);
+  Alcotest.(check int) "visited recomputed" 2 rewound.visited;
+  Alcotest.(check (option int)) "price recomputed" (Some 30) rewound.price;
+  ran := [];
+  let o = resume loaded rewound in
+  Alcotest.(check (list int)) "exactly the nodes of steps 2 and 3 run again" [ 2; 3 ] (List.rev !ran);
+  (match o with
+  | Wkf.Engine.Completed { price; _ } -> Alcotest.(check (option int)) "the price of a full traversal" final_price price
+  | o -> Alcotest.failf "%s" (outcome_string o));
+  match Wkf.State.rewind completed ~step:4 with
+  | _ -> Alcotest.fail "a step beyond the trail was accepted"
+  | exception Invalid_argument m -> check_contains "the message" m "step 4"
+
+(* ---- EXG-FON-010 ---- *)
+
+(* The table of SPEC-workflow §2.2 bis, plus a terminal and a broken field:
+   for each, the walk and [State.patch] must pick the same successor, or
+   refuse with the same message. *)
+let route_cases =
+  [
+    ("no routes, free", [], None, false, `Assoc [ ("next", `String "b") ]);
+    ("declared, taken", [ ("a", Some "b"); ("a", Some "c") ], None, false, `Assoc [ ("next", `String "b") ]);
+    ("undeclared", [ ("a", Some "b"); ("a", Some "c") ], None, false, `Assoc [ ("next", `String "d") ]);
+    ("end, undeclared", [ ("a", Some "b"); ("a", Some "c") ], None, false, `Assoc [ ("next", `Null) ]);
+    ("end, declared", [ ("a", Some "b"); ("a", None) ], None, false, `Assoc [ ("next", `Null) ]);
+    ("the edge", [ ("a", Some "b") ], Some "c", false, `Assoc []);
+    ("the edge, suspending", [], Some "c", false, `Assoc [ ("suspend", `String "later") ]);
+    ("terminal naming a next", [], None, true, `Assoc [ ("next", `String "b") ]);
+    ("a broken next", [], Some "c", false, `Assoc [ ("next", `Int 3) ]);
+    ("a dead end", [], None, false, `Assoc []);
+    ("a price", [], Some "c", false, `Assoc [ ("price", `Int 12) ]);
+  ]
+
+let patch_and_walk_agree () =
+  List.iter
+    (fun (label, routes, edge, terminal, output) ->
+      let json =
+        `Assoc
+          [
+            ("name", `String "p");
+            ( "nodes",
+              `List
+                ([ `Assoc
+                     ([ ("name", `String "a"); ("handler", `String "echo"); ("start", `Bool true); ("config", output) ]
+                     @ if terminal then [ ("terminal", `Bool true) ] else []) ]
+                @ List.map
+                    (fun n -> `Assoc [ ("name", `String n); ("handler", `String "echo"); ("terminal", `Bool true) ])
+                    [ "b"; "c"; "d" ]) );
+            ( "edges",
+              `List (match edge with Some t -> [ `Assoc [ ("from", `String "a"); ("to", `String t) ] ] | None -> []) );
+            ( "routes",
+              `List
+                (List.map
+                   (fun (f, t) ->
+                     `Assoc ([ ("from", `String f) ] @ match t with Some t -> [ ("to", `String t) ] | None -> []))
+                   routes) );
+          ]
+      in
+      let loaded = load (Yojson.Safe.to_string json) in
+      let checkpoint, states = recorder () in
+      let o = run ~checkpoint loaded in
+      (* the walk's decision: the first state written after "a" returned *)
+      let after_a =
+        List.find_opt (fun (s : Wkf.State.t) -> List.length s.trail = 1) (states ())
+      in
+      let start = { (List.hd (states ())) with trail = []; visited = 0 } in
+      match (Wkf.State.patch loaded start ~as_node:"a" ~output, o) with
+      | Error m, Wkf.Engine.Interrupted { reason; _ } -> Alcotest.(check string) (label ^ ": same refusal") reason m
+      | Error m, o -> Alcotest.failf "%s: patch refused (%s), the walk did %s" label m (outcome_string o)
+      | Ok p, _ -> (
+          match after_a with
+          | None -> Alcotest.failf "%s: the walk wrote nothing after a" label
+          | Some w ->
+              let w =
+                (* the walk ends on completion with the node that ended it *)
+                if w.status = `Interrupted then Alcotest.failf "%s: the walk was interrupted, the patch was not" label
+                else w
+              in
+              Alcotest.(check string) (label ^ ": status") (Wkf.State.string_of_status w.status) (Wkf.State.string_of_status p.status);
+              Alcotest.(check (option string)) (label ^ ": node") w.node p.node;
+              Alcotest.(check (option int)) (label ^ ": price") w.price p.price;
+              Alcotest.(check int) (label ^ ": visited") w.visited p.visited))
+    route_cases
+
+(* ---- EXG-COMP-007 ---- *)
+
+let read_by_c64eb51 json =
+  match Old_reader.State_c64eb51_j.state_of_string json with
+  | _ -> Ok ()
+  | exception e -> Error (Printexc.to_string e)
+
+let states_cross_the_two_commits () =
+  (* new states, written by this lot, read by the reader of c64eb51 *)
+  let waiting =
+    fn_handler "waiting" (fun ~config:_ ~context:_ ~trail:_ ->
+        Lwt.return (Ok (`Assoc [ ("await", `String "x"); ("pending", `List [ `Int 1 ]) ])))
+  in
+  let loaded = load ~handlers:[ waiting ] (waiting_graph "rerun") in
+  let checkpoint, states = recorder () in
+  ignore (run ~checkpoint loaded);
+  List.iter
+    (fun s ->
+      match read_by_c64eb51 (Wkf.State.to_json_string s) with
+      | Ok () -> ()
+      | Error e -> Alcotest.failf "the reader of c64eb51 refused %s: %s" (Wkf.State.to_json_string s) e)
+    (states ());
+  (* old states, from the witnesses, read by this lot *)
+  let dir = "temoins/attendus" in
+  let n = ref 0 in
+  Array.iter
+    (fun f ->
+      In_channel.with_open_bin (Filename.concat dir f) In_channel.input_all
+      |> String.split_on_char '\n'
+      |> List.iter (fun l ->
+             let prefix = "state: " in
+             let k = String.length prefix in
+             if String.length l > k && String.sub l 0 k = prefix then (
+               incr n;
+               match Wkf.State.of_json_string (String.sub l k (String.length l - k)) with
+               | Ok _ -> ()
+               | Error e -> Alcotest.failf "%s: a state of c64eb51 was refused: %s" f e)))
+    (Sys.readdir dir);
+  Alcotest.(check bool) (Printf.sprintf "%d states of c64eb51 read" !n) true (!n > 1000)
+
+let () =
+  let case name f = Alcotest.test_case name `Quick f in
+  Alcotest.run "wkf-flow, the core"
+    [
+      ( "EXG-FON-001 the output in Node_finished",
+        [ case "every output, in order" node_finished_carries_the_output; case "never in the text" node_finished_text_carries_no_output ] );
+      ( "EXG-FON-002/003 emission",
+        [
+          case "a thousand values, in order, before the finish" a_thousand_emissions_in_order;
+          case "outside a traversal" emitting_outside_a_traversal;
+          case "after the node returned" emitting_after_the_node_returned;
+        ] );
+      ("EXG-FON-004 run information", [ case "a loop leaves before the budget" a_loop_leaves_before_the_budget ]);
+      ("EXG-FON-005 drain", [ case "the node in flight finishes, the next is ready" a_drain_waits_for_the_node_in_flight ]);
+      ( "EXG-FON-006/007 await",
+        [
+          case "the node is run again, one step" an_awaiting_node_is_run_again;
+          case "only on a rerun node" awaiting_requires_rerun;
+          case "EXG-COMP-011 an old graph breaks loudly" an_old_graph_returning_await_breaks_loudly;
+        ] );
+      ( "EXG-FON-008 graph digest",
+        [ case "a changed graph is refused, unless accepted" a_changed_graph_is_refused_by_default; case "key order does not matter" the_digest_ignores_key_order ] );
+      ("EXG-FON-009 rewind", [ case "replays from a step" rewinding_replays_from_a_step ]);
+      ("EXG-FON-010 patch", [ case "the walk and the patch agree, case by case" patch_and_walk_agree ]);
+      ("EXG-COMP-007 states", [ case "read across c64eb51 and this lot" states_cross_the_two_commits ]);
+    ]

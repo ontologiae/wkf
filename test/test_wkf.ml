@@ -947,7 +947,7 @@ let ending_has_to_be_declared_too () =
     in
     match run (fst (load_ok g)) with
     | Wkf.Engine.Completed _ -> `Completed
-    | Wkf.Engine.Interrupted _ | Wkf.Engine.Suspended _ -> `Interrupted
+    | Wkf.Engine.Interrupted _ | Wkf.Engine.Suspended _ | Wkf.Engine.Drained _ -> `Interrupted
   in
   Alcotest.(check bool) "declared routes without an end: interrupted" true (stops [ ("a", Some "out") ] = `Interrupted);
   Alcotest.(check bool) "with a route to the end: completed" true (stops [ ("a", None) ] = `Completed);
@@ -1008,7 +1008,7 @@ let a_node_can_suspend_the_traversal () =
   let events = ref [] in
   let outcome = Lwt_main.run (Wkf.Engine.run ~checkpoint ~on_event:(fun e -> events := e :: !events) loaded ~context:(`Assoc [])) in
   (match outcome with
-  | Wkf.Engine.Suspended { node = "work"; reason = "balance too low"; price = Some 20; trail } ->
+  | Wkf.Engine.Suspended { node = "work"; reason = "balance too low"; price = Some 20; trail; _ } ->
       Alcotest.(check (list string)) "what was done is in the trail" [ "a"; "check" ] (Wkf.Trail.visited trail)
   | o -> Alcotest.failf "unexpected: %s" (Wkf.Engine.string_of_outcome o));
   Alcotest.(check string) "the last checkpoint says where it waits" "suspended work" (List.hd (List.rev (boundaries states)));

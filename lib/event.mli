@@ -10,7 +10,10 @@
 type t =
   | Traversal_started of { graph : string; node : string }
   | Node_started of { node : string; handler : string }
-  | Node_finished of { node : string; handler : string }
+  | Node_finished of { node : string; handler : string; output : Yojson.Safe.t }
+      (** [output] is the node's whole output, reserved fields included. It is
+          deliberately absent from {!to_string}: an output can weigh hundreds of
+          kilobytes and carry what a log has no business receiving. *)
   | Node_failed of {
       node : string;
       handler : string;
@@ -36,6 +39,17 @@ type t =
       (** A node asked to suspend with nothing left to run -- it is terminal,
           or it ended the traversal. The traversal completes: there is no
           "later" to wait for. *)
+  | Node_emitted of { node : string; visit : int; attempt : int; payload : Yojson.Safe.t }
+      (** A handler published [payload] through {!Run.emit} while it ran. *)
+  | Drain_requested of { reason : string }
+  | Traversal_drained of { node : string; reason : string }
+      (** Stopped by a drain before [node], which a resume runs first. *)
+  | Traversal_awaiting of { node : string; reason : string }
+      (** [node] returned ["await"]: the traversal stops on it, and a resume
+          runs it again from its beginning. *)
+  | Resumed_without_digest of { graph : string; node : string }
+      (** The state predates the graph digest: nothing could tell whether the
+          graph changed since it was written. *)
 
 val level : t -> [ `Info | `Warning | `Error ]
 val to_string : t -> string

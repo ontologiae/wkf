@@ -48,7 +48,12 @@ type t = State_t.state = {
       (** The context the traversal was given, so that a service coming back up
           has all it needs. Drop it before writing if it holds what you would
           rather not keep, and hand it back yourself on resume. *)
-  reason : string option;  (** why it was interrupted *)
+  reason : string option;  (** why it was interrupted, or what a suspension waits for *)
+  graph_digest : string option;
+      (** {!Loaded.digest} of the graph it was written under; [None] in a state
+          written before the digest existed *)
+  pending : Yojson.Safe.t option;
+      (** what a node that returned ["await"] waits for *)
 }
 
 val of_json_string : string -> (t, string) result
@@ -66,10 +71,45 @@ type mismatch =
   | Unknown_node of string
   | Nothing_to_resume of status
   | No_node
+  | Graph_changed of { node : string; expected : string; found : string }
+      (** The state carries the digest of another version of the graph:
+          [expected] is the graph's digest now, [found] the state's. *)
 
-val check : Loaded.t -> t -> (string, mismatch) result
+val check : ?accept_changed:bool -> Loaded.t -> t -> (string, mismatch) result
 (** Checks that this state can be resumed against this graph, and returns the
     node it would resume at. A state resumed against another graph would walk a
-    map of somewhere else. *)
+    map of somewhere else.
+
+    A state written under another version of the same graph -- a node's
+    configuration changed, an edge added -- is refused by [Graph_changed]
+    unless [accept_changed] is true: applying a changed graph to a traversal
+    begun under the old one may be right, and it is a decision. A state with
+    no digest (written before it existed) is accepted; {!Engine.resume} says
+    so with {!Event.Resumed_without_digest}. *)
+
+val rewind : t -> step:int -> t
+(** [rewind t ~step] is the state [`Ready] at the node of step [step] of the
+    trail -- steps count from 0 -- with the steps before it only, and the
+    number of visited nodes and the price recomputed on them. Resuming it
+    replays the trail from that step on: the "time travel" of a traversal,
+    from its trail alone.
+
+    A host that stores its traversals replays on a {e new} one (a fork): the
+    schema refuses to save a state whose trail is shorter than what it holds,
+    which is what keeps the trail of what happened from being erased.
+
+    @raise Invalid_argument when [step] is not a step of the trail. *)
+
+val patch : Loaded.t -> t -> as_node:string -> output:Yojson.Safe.t -> (t, string) result
+(** [patch loaded t ~as_node ~output] adds a step as if node [as_node] had
+    returned [output], and places the state where the walk would then have
+    gone: [`Ready] at the successor, [`Suspended] there if [output] asks to
+    suspend, [`Completed] if the traversal would end. The price follows the
+    same rule as in a traversal.
+
+    The successor is chosen by the very code the walk uses, so an output that
+    breaks the node's declared routes is refused with the walk's own message.
+    An output that reports a failure or asks to wait is refused: a patch
+    stands for a node that returned. *)
 
 val string_of_mismatch : mismatch -> string
