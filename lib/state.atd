@@ -14,6 +14,9 @@ type step = {
   handler : string;
   ~output <ocaml default="`Assoc []"> : json;
   ?failure : string option;
+  (* How many attempts the node took (lot F1). Absent from the writing when it
+     is 1, so that the states of an older graph do not change. *)
+  ~attempts <ocaml default="1"> : int;
 }
 
 type trail = step list

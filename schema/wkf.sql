@@ -144,6 +144,63 @@ create unique index if not exists wkf_route_once
 create unique index if not exists wkf_route_end_once
   on wkf_route (from_node) where to_node is null;
 
+-- Lot F1 of SPEC-flow: retrying a node, and its timeout. Typed columns rather
+-- than a jsonb, so that a bad value is refused when it is written, not when
+-- the service starts (SPEC-flow-realisation CC-R03). All nullable: null is
+-- "not declared", and the loader applies the documented defaults
+-- (initial_ms 500, backoff 2.0, max_ms 128000, jitter true). On wkf_graph,
+-- the same settings prefixed default_ apply to the nodes that declare none.
+-- PostgreSQL has no "add constraint if not exists": each constraint is added
+-- in a DO block that swallows duplicate_object, so the file stays replayable.
+alter table wkf_node add column if not exists retry_max_attempts int;
+alter table wkf_node add column if not exists retry_initial_ms int;
+alter table wkf_node add column if not exists retry_backoff numeric;
+alter table wkf_node add column if not exists retry_max_ms int;
+alter table wkf_node add column if not exists retry_jitter boolean;
+alter table wkf_node add column if not exists timeout_ms int;
+alter table wkf_graph add column if not exists default_retry_max_attempts int;
+alter table wkf_graph add column if not exists default_retry_initial_ms int;
+alter table wkf_graph add column if not exists default_retry_backoff numeric;
+alter table wkf_graph add column if not exists default_retry_max_ms int;
+alter table wkf_graph add column if not exists default_retry_jitter boolean;
+alter table wkf_graph add column if not exists default_timeout_ms int;
+
+do $$ begin
+  alter table wkf_node add constraint retry_settings_are_sane check (
+    (retry_max_attempts is null or retry_max_attempts >= 1)
+    and (retry_initial_ms is null or retry_initial_ms >= 0)
+    and (retry_backoff is null or retry_backoff >= 1)
+    and coalesce(retry_max_ms, 128000) >= coalesce(retry_initial_ms, 500)
+    and (timeout_ms is null or timeout_ms > 0));
+exception when duplicate_object then null;
+end $$;
+
+-- A setting without max_attempts would be a retry nobody declared.
+do $$ begin
+  alter table wkf_node add constraint retry_settings_need_max_attempts check (
+    retry_max_attempts is not null
+    or (retry_initial_ms is null and retry_backoff is null and retry_max_ms is null and retry_jitter is null));
+exception when duplicate_object then null;
+end $$;
+
+do $$ begin
+  alter table wkf_graph add constraint default_retry_settings_are_sane check (
+    (default_retry_max_attempts is null or default_retry_max_attempts >= 1)
+    and (default_retry_initial_ms is null or default_retry_initial_ms >= 0)
+    and (default_retry_backoff is null or default_retry_backoff >= 1)
+    and coalesce(default_retry_max_ms, 128000) >= coalesce(default_retry_initial_ms, 500)
+    and (default_timeout_ms is null or default_timeout_ms > 0));
+exception when duplicate_object then null;
+end $$;
+
+do $$ begin
+  alter table wkf_graph add constraint default_retry_settings_need_max_attempts check (
+    default_retry_max_attempts is not null
+    or (default_retry_initial_ms is null and default_retry_backoff is null
+        and default_retry_max_ms is null and default_retry_jitter is null));
+exception when duplicate_object then null;
+end $$;
+
 -- What the schema cannot say:
 --
 --   * acyclicity is not expressible as a constraint. It is checked when the
@@ -178,6 +235,13 @@ language sql stable as $$
           'terminal',   n.is_terminal)
         || case when t.name is null then '{}'::jsonb
                 else jsonb_build_object('failure_target', t.name) end
+        -- lot F1: only what is declared, so that an older graph reads as before
+        || case when n.retry_max_attempts is null then '{}'::jsonb
+                else jsonb_build_object('retry', jsonb_strip_nulls(jsonb_build_object(
+                  'max_attempts', n.retry_max_attempts, 'initial_ms', n.retry_initial_ms,
+                  'backoff', n.retry_backoff, 'max_ms', n.retry_max_ms, 'jitter', n.retry_jitter))) end
+        || case when n.timeout_ms is null then '{}'::jsonb
+                else jsonb_build_object('timeout_ms', n.timeout_ms) end
         order by n.id)
       from wkf_node n
       left join wkf_node t on t.id = n.failure_target
@@ -198,6 +262,14 @@ language sql stable as $$
       join wkf_node a on a.id = r.from_node
       left join wkf_node b on b.id = r.to_node
       where r.graph_id = g.id), '[]'::jsonb))
+    || case when g.default_retry_max_attempts is null and g.default_timeout_ms is null then '{}'::jsonb
+            else jsonb_build_object('defaults', jsonb_strip_nulls(jsonb_build_object(
+              'retry', case when g.default_retry_max_attempts is null then null
+                            else jsonb_strip_nulls(jsonb_build_object(
+                              'max_attempts', g.default_retry_max_attempts, 'initial_ms', g.default_retry_initial_ms,
+                              'backoff', g.default_retry_backoff, 'max_ms', g.default_retry_max_ms,
+                              'jitter', g.default_retry_jitter)) end,
+              'timeout_ms', g.default_timeout_ms))) end
   from wkf_graph g
   where g.name = p_graph and g.active;
 $$;
@@ -251,6 +323,9 @@ create table if not exists wkf_traversal_step (
   at           timestamptz not null default now(),
   primary key (traversal_id, seq)
 );
+
+-- Lot F1: how many attempts the node took. 1 for every step written before.
+alter table wkf_traversal_step add column if not exists attempts int not null default 1;
 
 -- Added by lot F0 of SPEC-flow, for a database created before: the digest of
 -- the graph a state was written under (a resume under a changed graph is
@@ -334,10 +409,11 @@ begin
     updated_at   = now()
   where id = p_traversal;
 
-  insert into wkf_traversal_step (traversal_id, seq, node, handler, output, failure)
+  insert into wkf_traversal_step (traversal_id, seq, node, handler, output, failure, attempts)
   select p_traversal, s.ord::int,
          s.step ->> 'node', s.step ->> 'handler',
-         coalesce(s.step -> 'output', '{}'::jsonb), s.step ->> 'failure'
+         coalesce(s.step -> 'output', '{}'::jsonb), s.step ->> 'failure',
+         coalesce((s.step ->> 'attempts')::int, 1)
   from jsonb_array_elements(coalesce(p_state -> 'trail', '[]'::jsonb))
        with ordinality as s(step, ord)
   where s.ord > v_known;
@@ -361,6 +437,8 @@ language sql stable as $$
         jsonb_build_object('node', s.node, 'handler', s.handler, 'output', s.output)
         || case when s.failure is null then '{}'::jsonb
                 else jsonb_build_object('failure', s.failure) end
+        || case when s.attempts = 1 then '{}'::jsonb
+                else jsonb_build_object('attempts', s.attempts) end
         order by s.seq)
       from wkf_traversal_step s where s.traversal_id = t.id), '[]'::jsonb))
     || case when t.node   is null then '{}'::jsonb else jsonb_build_object('node', t.node) end

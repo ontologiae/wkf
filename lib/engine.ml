@@ -19,8 +19,14 @@ type checkpoint = State.t -> (unit, string) result Lwt.t
    What a node's output means -- its reserved fields, where it routes, what it
    does to the price -- is decided in [Rules], which [State.patch] shares; this
    function owns the order things happen in, the events and the checkpoints. *)
-let walk ?(on_event = fun _ -> ()) ?checkpoint ?control loaded ~context ~entry ~trail0 ~price0 ~visited0 =
+let walk ?(on_event = fun _ -> ()) ?checkpoint ?control ?(sleep = Lwt_unix.sleep) ?seed loaded ~context ~entry ~trail0
+    ~price0 ~visited0 =
   let open Lwt.Syntax in
+  (* The jitter of retry delays is drawn here, from a state of this traversal's
+     own: a seed makes a test reproducible. *)
+  let random =
+    lazy (match seed with Some s -> Random.State.make [| s |] | None -> Random.State.make_self_init ())
+  in
   let graph = Loaded.graph loaded in
   let budget = graph.node_budget in
   let digest = Some (Loaded.digest loaded) in
@@ -147,22 +153,64 @@ let walk ?(on_event = fun _ -> ()) ?checkpoint ?control loaded ~context ~entry ~
     let def = node.definition in
     on_event (Event.Node_started { node = name; handler = def.handler });
     let visit = visits_of name in
-    let info = { Run.graph = graph.name; node = name; visit; visited = !visited; budget; attempt = 1 } in
-    let sink payload = on_event (Event.Node_emitted { node = name; visit; attempt = 1; payload }) in
-    let* result =
-      Run.within info ~sink (fun () ->
-          Lwt.catch
-            (fun () -> node.run ~context ~trail:(List.rev !trail))
-            (fun exn -> Lwt.return (Error (Printexc.to_string exn))))
+    let policy = node.policy in
+    (* One execution, cancelled when it outlives the node's timeout. *)
+    let once () =
+      let guarded () =
+        Lwt.catch
+          (fun () -> node.run ~context ~trail:(List.rev !trail))
+          (fun exn -> Lwt.return (Error (Printexc.to_string exn)))
+      in
+      match policy.timeout_ms with
+      | None -> guarded ()
+      | Some ms -> (
+          let running = guarded () in
+          (* A handler that has already answered is not raced: Lwt.pick picks
+             at random among promises already resolved. *)
+          match Lwt.state running with
+          | Lwt.Return _ | Lwt.Fail _ -> running
+          | Lwt.Sleep ->
+              Lwt.pick
+                [
+                  running;
+                  (let* () = sleep (float ms /. 1000.) in
+                   Lwt.return (Error (Printf.sprintf "node %S timed out after %d ms" name ms)));
+                ])
     in
-    match result with
-    | Error message -> failed name node ~output:(`Assoc []) message
-    | Ok output -> (
-        match Rules.failure_field output with
-        | Ok (Some message) -> failed name node ~output message
-        | Error reason -> interrupted name reason
-        | Ok None -> succeeded name node output)
-  and succeeded name (node : Loaded.node) output =
+    (* The attempts of one visit. Nothing is written down between two of them
+       (SPEC-flow-realisation CC-R04): a cut leaves the [`Running] state
+       written before the first, and a rerun starts again at attempt 1. Only
+       the last attempt leaves a step. *)
+    let rec attempt a =
+      let info = { Run.graph = graph.name; node = name; visit; visited = !visited; budget; attempt = a } in
+      let sink payload = on_event (Event.Node_emitted { node = name; visit; attempt = a; payload }) in
+      let* result = Run.within info ~sink once in
+      let outcome =
+        match result with
+        | Error message -> `Failed (message, `Assoc [], true)
+        | Ok output -> (
+            match Rules.failure_field output with
+            | Ok (Some message) -> `Failed (message, output, Rules.retryable_field output)
+            | Error reason -> `Broken reason
+            | Ok None -> `Returned output)
+      in
+      match outcome with
+      | `Broken reason -> interrupted name reason
+      | `Returned output -> succeeded name node ~attempts:a output
+      | `Failed (message, output, retryable) ->
+          if retryable && a < policy.attempts then (
+            let delay_ms =
+              match policy.retry with
+              | Some r -> Policy.delay_ms r ~attempt:a ~draw:(0.5 +. Random.State.float (Lazy.force random) 0.5)
+              | None -> 0
+            in
+            on_event (Event.Node_retry_scheduled { node = name; attempt = a; of_ = policy.attempts; delay_ms; message });
+            let* () = sleep (float delay_ms /. 1000.) in
+            attempt (a + 1))
+          else failed name node ~attempts:a ~output message
+    in
+    attempt 1
+  and succeeded name (node : Loaded.node) ~attempts output =
     let def = node.definition in
     (* ["await"]: the node has not finished its work -- it waits, typically for
        a child traversal that waits itself. Read before anything is added to
@@ -192,7 +240,7 @@ let walk ?(on_event = fun _ -> ()) ?checkpoint ?control loaded ~context ~entry ~
                   (Suspended { trail = List.rev !trail; node = name; reason; price = !price; pending })))
     | Ok None -> (
         on_event (Event.Node_finished { node = name; handler = def.handler; output });
-        push { Trail.node = name; handler = def.handler; output; failure = None };
+        push { Trail.node = name; handler = def.handler; output; failure = None; attempts };
         (* ["suspend"]: carry on later. Read before routing, applied after it:
            the node that asks still decides where the traversal goes, and the
            route checks still hold -- a suspension is a pause on the way, not a
@@ -225,12 +273,12 @@ let walk ?(on_event = fun _ -> ()) ?checkpoint ?control loaded ~context ~entry ~
                 on_event (Event.Terminal_named_next { node = name; ignored });
                 ends ()
             | Refused reason -> interrupted name reason))
-  and failed name (node : Loaded.node) ~output message =
+  and failed name (node : Loaded.node) ?(attempts = 1) ~output message =
     let def = node.definition in
     (* Always, whatever the policy: "carry on" means the traversal goes on,
        never that we do not mention it. *)
     on_event (Event.Node_failed { node = name; handler = def.handler; message; policy = def.on_failure });
-    push { Trail.node = name; handler = def.handler; output; failure = Some message };
+    push { Trail.node = name; handler = def.handler; output; failure = Some message; attempts };
     match def.on_failure with
     | `Stop -> interrupted name message
     | `Continue -> (
@@ -266,14 +314,15 @@ let walk ?(on_event = fun _ -> ()) ?checkpoint ?control loaded ~context ~entry ~
   in
   Lwt.finalize (fun () -> walked) (fun () -> stop_listening (); Lwt.return_unit)
 
-let run ?on_event ?checkpoint ?control loaded ~context =
+let run ?on_event ?checkpoint ?control ?sleep ?seed loaded ~context =
   let start = Loaded.start loaded in
   (match on_event with
   | Some f -> f (Event.Traversal_started { graph = (Loaded.graph loaded).name; node = start })
   | None -> ());
-  walk ?on_event ?checkpoint ?control loaded ~context ~entry:(`At start) ~trail0:[] ~price0:None ~visited0:0
+  walk ?on_event ?checkpoint ?control ?sleep ?seed loaded ~context ~entry:(`At start) ~trail0:[] ~price0:None
+    ~visited0:0
 
-let resume ?on_event ?checkpoint ?control ?accept_changed ?context loaded (state : State.t) =
+let resume ?on_event ?checkpoint ?control ?accept_changed ?sleep ?seed ?context loaded (state : State.t) =
   match State.check ?accept_changed loaded state with
   | Error mismatch -> Lwt.return (Error mismatch)
   | Ok node ->
@@ -287,7 +336,7 @@ let resume ?on_event ?checkpoint ?control ?accept_changed ?context loaded (state
       | None -> ());
       let entry = if in_flight then `In_flight node else `At node in
       let* outcome =
-        walk ?on_event ?checkpoint ?control loaded ~context ~entry ~trail0:state.trail ~price0:state.price
+        walk ?on_event ?checkpoint ?control ?sleep ?seed loaded ~context ~entry ~trail0:state.trail ~price0:state.price
           ~visited0:state.visited
       in
       Lwt.return (Ok outcome)

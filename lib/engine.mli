@@ -72,6 +72,8 @@ val run :
   ?on_event:(Event.t -> unit) ->
   ?checkpoint:checkpoint ->
   ?control:Control.t ->
+  ?sleep:(float -> unit Lwt.t) ->
+  ?seed:int ->
   Loaded.t ->
   context:Yojson.Safe.t ->
   outcome Lwt.t
@@ -96,13 +98,23 @@ val run :
     [on_event] sees everything worth logging, a failure included whatever the
     node's policy.
 
-    [control] lets the host drain the traversal: see {!Control}. *)
+    [control] lets the host drain the traversal: see {!Control}.
+
+    A node whose policy ({!Policy}) retries is run again after a failure --
+    an [Error], an exception, a ["failure"] field, a timeout -- unless its
+    output carries ["retryable": false]; the attempts leave one step, with
+    their number, and {!Event.Node_retry_scheduled} says each wait. [sleep]
+    ([Lwt_unix.sleep] by default) is what waits, between attempts and for a
+    timeout, so that a test needs no real clock; [seed] fixes the draws of the
+    jitter. *)
 
 val resume :
   ?on_event:(Event.t -> unit) ->
   ?checkpoint:checkpoint ->
   ?control:Control.t ->
   ?accept_changed:bool ->
+  ?sleep:(float -> unit Lwt.t) ->
+  ?seed:int ->
   ?context:Yojson.Safe.t ->
   Loaded.t ->
   State.t ->

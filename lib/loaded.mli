@@ -29,6 +29,7 @@ type node = private {
       (** the nodes its handler may name through ["next"], when it declares
           routes; [None] when it declares none, and then it may name any node *)
   may_end : bool;  (** a route without [to] lets it end the traversal *)
+  policy : Policy.t;  (** retry and timeout, the graph's defaults applied *)
 }
 
 type t
@@ -48,6 +49,13 @@ type error =
   | Divert_without_target of string
   | Non_positive_node_budget of int
   | Cycle of string list  (** the nodes of the cycle, named *)
+  | Retry_without_rerun of string
+      (** A node that retries -- by its own [retry] or by the graph's
+          [defaults], with more than one attempt -- must be declared
+          [on_resume: rerun]: a failed attempt may have done its work. *)
+  | Invalid_policy of { node : string; field : string; message : string }
+      (** A retry or timeout setting out of range; [node] is ["defaults"] for
+          the graph's own. *)
 
 type warning =
   | Unreachable_node of string

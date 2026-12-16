@@ -50,6 +50,9 @@ type t =
   | Resumed_without_digest of { graph : string; node : string }
       (** The state predates the graph digest: nothing could tell whether the
           graph changed since it was written. *)
+  | Node_retry_scheduled of { node : string; attempt : int; of_ : int; delay_ms : int; message : string }
+      (** Attempt [attempt] of [of_] failed with [message]; the next one
+          starts in [delay_ms] milliseconds. *)
 
 val level : t -> [ `Info | `Warning | `Error ]
 val to_string : t -> string

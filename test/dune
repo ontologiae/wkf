@@ -1,7 +1,7 @@
 (tests
  (names test_wkf test_flow)
  (modules handlers test_wkf test_flow)
- (libraries wkf temoins old_reader alcotest lwt lwt.unix yojson str)
+ (libraries wkf temoins old_reader alcotest lwt lwt.unix yojson str unix)
  (deps
   (source_tree temoins/corpus)
   (source_tree temoins/attendus)))

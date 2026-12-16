@@ -3,6 +3,7 @@ type step = State_t.step = {
   handler : string;
   output : Yojson.Safe.t;
   failure : string option;
+  attempts : int;
 }
 
 type t = step list

@@ -29,8 +29,9 @@ export PGOPTIONS="${PGOPTIONS:-} -c client_min_messages=warning"
 q() { psql "$CONN" -XAtq -v ON_ERROR_STOP=1 "$@"; }
 
 eval "$(opam env 2>/dev/null)"
-dune build ./test/schema/read_state.exe 2>&1 || { echo "read_state.exe does not build" >&2; exit 1; }
+dune build ./test/schema/read_state.exe ./test/schema/read_graph.exe 2>&1 || { echo "the readers do not build" >&2; exit 1; }
 READ=_build/default/test/schema/read_state.exe
+READ_GRAPH=_build/default/test/schema/read_graph.exe
 OLD_SQL=$(mktemp); trap 'rm -f "$OLD_SQL"; psql "$WKF_TEST_PG" -XAtqc "drop database if exists $DB" >/dev/null 2>&1' EXIT INT TERM
 git show c64eb51:schema/wkf.sql > "$OLD_SQL"
 
@@ -137,6 +138,45 @@ q -c "select wkf_save_state($T3, '{\"graph\":\"w\",\"status\":\"suspended\",\"no
   && ok "the wkf_save_state of c64eb51 takes a state with the new fields" || fail "the wkf_save_state of c64eb51 refuses a new state"
 q -c "select wkf_traversal_state($T3)" | $READ >/dev/null && ok "and what it gives back is read by both readers" || fail "the old wkf_traversal_state gives back an unreadable state"
 q -f schema/wkf.sql >/dev/null 2>&1 || fail "this lot's schema does not apply again after going back"
+
+# 8. lot F1: retry and timeout columns, read back as the engine reads them
+ROLLBACK_QUERY=$(awk '/^```sql rollback/{on=1; next} /^```/{on=0} on' CHANGES.md)
+[ -n "$ROLLBACK_QUERY" ] && [ -z "$(q -c "$ROLLBACK_QUERY")" ] && ok "the rollback query finds nothing before a graph uses the new settings" \
+  || fail "the rollback query is missing, or finds something on old graphs"
+q <<'SQL' >/dev/null || fail "the graph with a retry policy could not be inserted"
+insert into wkf_graph (name, default_retry_max_attempts, default_retry_initial_ms, default_timeout_ms) values ('r', 3, 10, 900);
+insert into wkf_node (graph_id, name, handler, on_resume, is_start, is_terminal, retry_max_attempts, retry_backoff, retry_jitter, timeout_ms)
+select g.id, v.name, 'scripted', 'rerun', v.s, v.t, v.m, v.b, v.j, v.tm from wkf_graph g,
+  (values ('a', true, false, null::int, null::numeric, null::boolean, null::int), ('b', false, true, 2, 1.5, false, 50)) as v(name, s, t, m, b, j, tm)
+where g.name = 'r';
+insert into wkf_edge (graph_id, from_node, to_node)
+select a.graph_id, a.id, b.id from wkf_node a join wkf_node b using (graph_id) join wkf_graph g on g.id = a.graph_id
+where g.name = 'r' and a.name = 'a' and b.name = 'b';
+SQL
+POL=$(q -c "select wkf_graph_json('r')" | $READ_GRAPH) || fail "wkf_graph_json('r') is not read by the engine"
+[ "$POL" = "r: a=3/10/2/128000/true/900 b=2/500/1.5/128000/false/50" ] && ok "policies read back: $POL" || fail "policies read back as: $POL"
+for bad in "update wkf_node set retry_max_attempts = 0 where name = 'b'" \
+           "update wkf_node set timeout_ms = 0 where name = 'b'" \
+           "update wkf_node set retry_backoff = 0.5 where name = 'b'" \
+           "update wkf_node set retry_initial_ms = 9000, retry_max_ms = 100 where name = 'b'" \
+           "update wkf_node set retry_initial_ms = 10 where name = 'a'" \
+           "update wkf_graph set default_retry_max_attempts = null where name = 'r'"; do
+  if q -c "$bad" >/dev/null 2>&1; then fail "accepted: $bad"; else ok "refused: $bad"; fi
+done
+T4=$(q -c "select wkf_traversal_open('r')")
+q -c "select wkf_save_state($T4, '{\"graph\":\"r\",\"status\":\"ready\",\"node\":\"b\",\"visited\":1,\"trail\":[{\"node\":\"a\",\"handler\":\"scripted\",\"attempts\":3}]}')" >/dev/null || fail "a step with attempts is refused"
+BACK=$(q -c "select wkf_traversal_state($T4)")
+echo "$BACK" | grep -q '"attempts": 3' && ok "attempts come back" || fail "attempts lost: $BACK"
+echo "$BACK" | $READ >/dev/null && ok "read back by both readers" || fail "a state with attempts is not read by both readers"
+GOOD=$(q -c "select wkf_traversal_state($T1)")
+echo "$GOOD" | grep -q attempts && fail "attempts written where it is 1: $GOOD" || ok "attempts left out where it is 1"
+
+# 9. going back is still lossless? The query of CHANGES.md (EXG-NREG-005)
+if [ -z "$ROLLBACK_QUERY" ]; then fail "CHANGES.md carries no rollback query"
+else
+  LOSSY=$(q -c "$ROLLBACK_QUERY" | tr '\n' ' ')
+  [ "$LOSSY" = "r " ] && ok "the rollback query names the graph that uses the new settings: $LOSSY" || fail "the rollback query says: '$LOSSY'"
+fi
 
 if [ "$FAILS" -gt 0 ]; then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "schema: all checks passed"

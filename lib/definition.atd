@@ -30,6 +30,25 @@ type on_resume = [
   | Rerun <json name="rerun">
 ]
 
+(* Retrying a node that failed (SPEC-flow EXG-FON-011). The delay before
+   attempt n + 1 is min(initial_ms * backoff^(n - 1), max_ms), times a uniform
+   draw in [0.5, 1] when jitter is on. Only a node declared on_resume: rerun may
+   retry: a failed attempt leaves the same ignorance as a node cut in flight --
+   the call may have left. *)
+type retry = {
+  max_attempts : int;
+  ~initial_ms <ocaml default="500"> : int;
+  ~backoff <ocaml default="2.0"> : float;
+  ~max_ms <ocaml default="128000"> : int;
+  ~jitter <ocaml default="true"> : bool;
+}
+
+(* What a graph applies to the nodes that do not say otherwise. *)
+type defaults = {
+  ?retry : retry option;
+  ?timeout_ms : int option;
+}
+
 type node = {
   name : string;
   (* The name of a handler in the registry. Checked when the graph is loaded. *)
@@ -57,6 +76,12 @@ type node = {
   ~start : bool;
   (* A terminal node ends the traversal once its handler has returned. *)
   ~terminal : bool;
+  (* Lot F1 of SPEC-flow; absent from the writing when absent, so that the
+     writing -- and the digest -- of an older graph does not change. *)
+  ?retry : retry option;
+  (* Beyond this, an execution is cancelled and counts as a failure that may
+     be retried. Only promises that can be cancelled are interrupted. *)
+  ?timeout_ms : int option;
 }
 
 (* Where the traversal goes when the node did not name its successor itself.
@@ -95,4 +120,5 @@ type graph = {
   nodes : node list;
   ~edges : edge list;
   ~routes : route list;
+  ?defaults : defaults option;
 }

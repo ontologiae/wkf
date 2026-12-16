@@ -40,6 +40,8 @@ let load ?(handlers = []) json =
 let run ?on_event ?checkpoint ?control ?(context = `Assoc []) loaded =
   Lwt_main.run (Wkf.Engine.run ?on_event ?checkpoint ?control loaded ~context)
 
+let run_with ?on_event ?sleep ?seed loaded = Lwt_main.run (Wkf.Engine.run ?on_event ?sleep ?seed loaded ~context:`Null)
+
 let resume ?on_event ?checkpoint ?control ?accept_changed loaded state =
   match Lwt_main.run (Wkf.Engine.resume ?on_event ?checkpoint ?control ?accept_changed loaded state) with
   | Ok o -> o
@@ -479,6 +481,208 @@ let states_cross_the_two_commits () =
     (Sys.readdir dir);
   Alcotest.(check bool) (Printf.sprintf "%d states of c64eb51 read" !n) true (!n > 1000)
 
+
+(* ==== lot F1 ==== *)
+
+(* A clock that does not wait: it records what it was asked to wait. *)
+let fake_clock () =
+  let waits = ref [] in
+  let sleep d =
+    waits := d :: !waits;
+    Lwt.return_unit
+  in
+  (sleep, fun () -> List.rev_map (fun d -> int_of_float (Float.round (d *. 1000.))) !waits)
+
+(* Fails [n] times, then returns; counts its calls. *)
+let flaky ?(final = `Assoc [ ("ok", `Bool true) ]) ?(how = `Error) n =
+  let calls = ref 0 in
+  let h =
+    fn_handler "flaky" (fun ~config:_ ~context:_ ~trail:_ ->
+        incr calls;
+        if !calls <= n then
+          match how with
+          | `Error -> Lwt.return (Error (Printf.sprintf "call %d failed" !calls))
+          | `Raise -> failwith (Printf.sprintf "call %d raised" !calls)
+          | `Field r -> Lwt.return (Ok (`Assoc ([ ("failure", `String "refused") ] @ r)))
+        else Lwt.return (Ok final))
+  in
+  (h, calls)
+
+let one_node ?(extra = "") ?(on_resume = "rerun") ?(defaults = "") handler =
+  Printf.sprintf
+    {|{ "name": "r", %s "nodes": [ { "name": "a", "handler": %S, "start": true, "terminal": true, "on_resume": %S %s } ] }|}
+    (if defaults = "" then "" else Printf.sprintf {|"defaults": %s,|} defaults)
+    handler on_resume
+    (if extra = "" then "" else ", " ^ extra)
+
+let retry_delays_follow_the_formula () =
+  let h, calls = flaky 3 in
+  let loaded = load ~handlers:[ h ] (one_node ~extra:{|"retry": { "max_attempts": 4, "jitter": false }|} "flaky") in
+  let sleep, waits = fake_clock () in
+  (match run_with ~sleep loaded with
+  | Wkf.Engine.Completed _ -> ()
+  | o -> Alcotest.failf "%s" (outcome_string o));
+  Alcotest.(check (list int)) "500, 1000, 2000 ms" [ 500; 1000; 2000 ] (waits ());
+  Alcotest.(check int) "four calls" 4 !calls;
+  (* the cap, and the pure function *)
+  let r = { Wkf.Graph.max_attempts = 10; initial_ms = 500; backoff = 2.0; max_ms = 3000; jitter = false } in
+  Alcotest.(check (list int)) "capped at max_ms" [ 500; 1000; 2000; 3000; 3000 ]
+    (List.map (fun a -> Wkf.Policy.delay_ms r ~attempt:a ~draw:0.7) [ 1; 2; 3; 4; 5 ]);
+  Alcotest.(check int) "the jitter scales" 350 (Wkf.Policy.delay_ms { r with jitter = true } ~attempt:1 ~draw:0.7)
+
+let jitter_is_drawn_from_the_seed () =
+  let delays seed =
+    let h, _ = flaky 3 in
+    let loaded = load ~handlers:[ h ] (one_node ~extra:{|"retry": { "max_attempts": 4 }|} "flaky") in
+    let sleep, waits = fake_clock () in
+    ignore (run_with ~sleep ~seed loaded);
+    waits ()
+  in
+  let d = delays 7 in
+  Alcotest.(check (list int)) "same seed, same delays" d (delays 7);
+  List.iteri
+    (fun i ms ->
+      let base = 500 * (1 lsl i) in
+      Alcotest.(check bool) (Printf.sprintf "%d within [%d, %d]" ms (base / 2) base) true (ms >= base / 2 && ms <= base))
+    d
+
+let retry_requires_rerun () =
+  let refused json =
+    match Wkf.Loaded.of_graph ~registry:(registry_with [ fst (flaky 0) ]) (graph_of_json json) with
+    | Ok _ -> Alcotest.fail "accepted"
+    | Error es -> List.map Wkf.Loaded.string_of_error es
+  in
+  (match refused (one_node ~on_resume:"fail" ~extra:{|"retry": { "max_attempts": 3 }|} "flaky") with
+  | [ m ] ->
+      check_contains "the refusal" m "\"a\"";
+      check_contains "the refusal" m "on_resume: rerun"
+  | ms -> Alcotest.failf "unexpected: %s" (String.concat "; " ms));
+  (* through the graph's defaults as well *)
+  (match refused (one_node ~on_resume:"fail" ~defaults:{|{ "retry": { "max_attempts": 2 } }|} "flaky") with
+  | [ m ] -> check_contains "the refusal" m "\"a\""
+  | ms -> Alcotest.failf "unexpected: %s" (String.concat "; " ms));
+  match
+    refused
+      {|{ "name": "r", "defaults": { "retry": { "max_attempts": 0 }, "timeout_ms": 0 }, "nodes": [
+          { "name": "a", "handler": "flaky", "start": true, "terminal": true, "on_resume": "rerun",
+            "retry": { "max_attempts": 2, "initial_ms": 100, "max_ms": 50, "backoff": 0.5 } } ] }|}
+  with
+  | ms ->
+      Alcotest.(check (list string)) "every bad setting, named"
+        [
+          "the graph's defaults: retry.max_attempts is 0, and must be at least 1";
+          "the graph's defaults: timeout_ms is 0, and must be positive";
+          "node \"a\": retry.backoff is 0.5, and must be at least 1";
+          "node \"a\": retry.max_ms is 50, below initial_ms (100)";
+        ]
+        ms
+
+let failures_are_retried_and_counted () =
+  List.iter
+    (fun how ->
+      let h, calls = flaky ~how 2 in
+      let loaded = load ~handlers:[ h ] (one_node ~extra:{|"retry": { "max_attempts": 5 }|} "flaky") in
+      let sleep, _ = fake_clock () in
+      let retries = ref [] in
+      let on_event = function
+        | Wkf.Event.Node_retry_scheduled { attempt; message; _ } as e ->
+            retries := (attempt, message) :: !retries;
+            Alcotest.(check string) "a warning" "warning"
+              (match Wkf.Event.level e with `Warning -> "warning" | `Info -> "info" | `Error -> "error")
+        | _ -> ()
+      in
+      match run_with ~on_event ~sleep loaded with
+      | Wkf.Engine.Completed { trail = [ step ]; _ } ->
+          Alcotest.(check int) "attempts in the step" 3 step.attempts;
+          Alcotest.(check int) "three calls" 3 !calls;
+          Alcotest.(check (list int)) "two retries" [ 1; 2 ] (List.rev_map fst !retries)
+      | o -> Alcotest.failf "%s" (outcome_string o))
+    [ `Error; `Raise; `Field [] ];
+  (* "retryable": false is final *)
+  let h, calls = flaky ~how:(`Field [ ("retryable", `Bool false) ]) 2 in
+  let loaded = load ~handlers:[ h ] (one_node ~extra:{|"retry": { "max_attempts": 5 }|} "flaky") in
+  let sleep, waits = fake_clock () in
+  (match run_with ~sleep loaded with
+  | Wkf.Engine.Interrupted { trail = [ step ]; _ } -> Alcotest.(check int) "one attempt" 1 step.attempts
+  | o -> Alcotest.failf "%s" (outcome_string o));
+  Alcotest.(check int) "called once" 1 !calls;
+  Alcotest.(check (list int)) "no wait" [] (waits ());
+  (* and the last failure is the one reported, once *)
+  let h, _ = flaky 9 in
+  let loaded = load ~handlers:[ h ] (one_node ~extra:{|"retry": { "max_attempts": 3 }|} "flaky") in
+  let sleep, _ = fake_clock () in
+  let failed = ref 0 in
+  match run_with ~sleep ~on_event:(function Wkf.Event.Node_failed _ -> incr failed | _ -> ()) loaded with
+  | Wkf.Engine.Interrupted { reason = "call 3 failed"; trail = [ step ]; _ } ->
+      Alcotest.(check int) "attempts" 3 step.attempts;
+      Alcotest.(check int) "one Node_failed" 1 !failed
+  | o -> Alcotest.failf "%s" (outcome_string o)
+
+let a_timeout_cancels_the_handler () =
+  let cancelled = ref false in
+  let stuck =
+    fn_handler "stuck" (fun ~config:_ ~context:_ ~trail:_ ->
+        let p, _ = Lwt.task () in
+        Lwt.on_cancel p (fun () -> cancelled := true);
+        p)
+  in
+  let loaded = load ~handlers:[ stuck ] (one_node ~on_resume:"fail" ~extra:{|"timeout_ms": 250|} "stuck") in
+  let sleep, waits = fake_clock () in
+  (match run_with ~sleep loaded with
+  | Wkf.Engine.Interrupted { reason; _ } ->
+      check_contains "the reason" reason "\"a\"";
+      check_contains "the reason" reason "250 ms"
+  | o -> Alcotest.failf "%s" (outcome_string o));
+  Alcotest.(check bool) "cancelled" true !cancelled;
+  Alcotest.(check (list int)) "waited for the timeout" [ 250 ] (waits ());
+  (* a timeout is retried like any failure *)
+  let calls = ref 0 in
+  let slow_then_fast =
+    fn_handler "stf" (fun ~config:_ ~context:_ ~trail:_ ->
+        incr calls;
+        if !calls = 1 then fst (Lwt.task ()) else Lwt.return (Ok (`Assoc [])))
+  in
+  let loaded =
+    load ~handlers:[ slow_then_fast ] (one_node ~extra:{|"timeout_ms": 100, "retry": { "max_attempts": 2, "jitter": false }|} "stf")
+  in
+  let sleep, waits = fake_clock () in
+  match run_with ~sleep loaded with
+  | Wkf.Engine.Completed { trail = [ step ]; _ } ->
+      Alcotest.(check int) "second attempt" 2 step.attempts;
+      Alcotest.(check (list int)) "the timeout, then the delay; the second attempt answered at once" [ 100; 500 ] (waits ())
+  | o -> Alcotest.failf "%s" (outcome_string o)
+
+let defaults_apply_where_nodes_are_silent () =
+  let loaded =
+    load
+      {|{ "name": "d", "defaults": { "retry": { "max_attempts": 3, "initial_ms": 10 }, "timeout_ms": 900 }, "nodes": [
+          { "name": "a", "handler": "echo", "start": true, "on_resume": "rerun" },
+          { "name": "b", "handler": "echo", "on_resume": "rerun", "timeout_ms": 50, "retry": { "max_attempts": 2 } },
+          { "name": "c", "handler": "echo", "terminal": true, "retry": { "max_attempts": 1 } } ],
+        "edges": [ { "from": "a", "to": "b" }, { "from": "b", "to": "c" } ] }|}
+  in
+  let policy n = (Option.get (Wkf.Loaded.find loaded n)).policy in
+  let show (p : Wkf.Policy.t) =
+    Printf.sprintf "%d/%s/%s" p.attempts
+      (match p.retry with Some r -> string_of_int r.initial_ms | None -> "-")
+      (match p.timeout_ms with Some t -> string_of_int t | None -> "-")
+  in
+  Alcotest.(check string) "a: the defaults" "3/10/900" (show (policy "a"));
+  Alcotest.(check string) "b: its own" "2/500/50" (show (policy "b"));
+  Alcotest.(check string) "c: one attempt, needs no rerun" "1/500/900" (show (policy "c"))
+
+let cost_counts_every_attempt () =
+  let loaded = load (one_node ~extra:{|"max_cost": 10, "retry": { "max_attempts": 3 }|} "echo") in
+  Alcotest.(check int) "10 x 3" 30 (Wkf.Cost.from_start loaded)
+
+let the_lot_needs_no_real_clock () =
+  let t0 = Unix.gettimeofday () in
+  retry_delays_follow_the_formula ();
+  failures_are_retried_and_counted ();
+  a_timeout_cancels_the_handler ();
+  let dt = Unix.gettimeofday () -. t0 in
+  Alcotest.(check bool) (Printf.sprintf "%.3f s, under one second" dt) true (dt < 1.0)
+
 let () =
   let case name f = Alcotest.test_case name `Quick f in
   Alcotest.run "wkf-flow, the core"
@@ -504,4 +708,12 @@ let () =
       ("EXG-FON-009 rewind", [ case "replays from a step" rewinding_replays_from_a_step ]);
       ("EXG-FON-010 patch", [ case "the walk and the patch agree, case by case" patch_and_walk_agree ]);
       ("EXG-COMP-007 states", [ case "read across c64eb51 and this lot" states_cross_the_two_commits ]);
+      ( "EXG-FON-011 retry delays",
+        [ case "500, 1000, 2000, capped" retry_delays_follow_the_formula; case "jitter from the seed" jitter_is_drawn_from_the_seed ] );
+      ("EXG-FON-012 retry needs rerun", [ case "refused at load, and bad settings named" retry_requires_rerun ]);
+      ("EXG-FON-013 what is retried", [ case "errors, exceptions, failure fields; one step" failures_are_retried_and_counted ]);
+      ("EXG-FON-014 timeout", [ case "cancels, names the delay, is retried" a_timeout_cancels_the_handler ]);
+      ("EXG-FON-015 defaults", [ case "the node wins" defaults_apply_where_nodes_are_silent ]);
+      ("EXG-FON-016 injected clock", [ case "the lot runs in under a second" the_lot_needs_no_real_clock ]);
+      ("EXG-FON-017 cost", [ case "max_cost x max_attempts" cost_counts_every_attempt ]);
     ]

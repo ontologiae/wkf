@@ -4,6 +4,7 @@ type node = {
   edge : string option;
   routes : string list option;
   may_end : bool;
+  policy : Policy.t;
 }
 
 type t = {
@@ -27,6 +28,8 @@ type error =
   | Divert_without_target of string
   | Non_positive_node_budget of int
   | Cycle of string list
+  | Retry_without_rerun of string
+  | Invalid_policy of { node : string; field : string; message : string }
 
 type warning =
   | Unreachable_node of string
@@ -60,6 +63,14 @@ let string_of_error = function
   | Non_positive_node_budget b ->
       Printf.sprintf "node_budget is %d; a traversal that may visit no node is not a traversal" b
   | Cycle ns -> Printf.sprintf "these nodes form a cycle: %s" (String.concat " -> " ns)
+  | Retry_without_rerun n ->
+      Printf.sprintf
+        "node %S retries a failed attempt and is not declared on_resume: rerun; a failed attempt may have \
+         done its work already, and only a node declared rerunnable may be run again"
+        n
+  | Invalid_policy { node; field; message } ->
+      if String.equal node "defaults" then Printf.sprintf "the graph's defaults: %s %s" field message
+      else Printf.sprintf "node %S: %s %s" node field message
 
 let string_of_warning = function
   | Unreachable_node n ->
@@ -169,6 +180,33 @@ let digest_of (g : Definition.t) =
   let g = { g with nodes = List.map (fun (n : Definition.node) -> { n with config = canonical n.config }) g.nodes } in
   Digest.to_hex (Digest.string (Definition_j.string_of_graph g))
 
+(* What a retry and a timeout must look like (SPEC-flow-realisation F1.3). *)
+let check_retry_settings who (r : Definition.retry option) timeout =
+  let bad field message = Invalid_policy { node = who; field; message } in
+  (match r with
+  | None -> []
+  | Some r ->
+      (if r.max_attempts < 1 then [ bad "retry.max_attempts" (Printf.sprintf "is %d, and must be at least 1" r.max_attempts) ] else [])
+      @ (if r.initial_ms < 0 then [ bad "retry.initial_ms" (Printf.sprintf "is %d, and must not be negative" r.initial_ms) ] else [])
+      @ (if r.backoff < 1.0 then [ bad "retry.backoff" (Printf.sprintf "is %g, and must be at least 1" r.backoff) ] else [])
+      @ if r.max_ms < r.initial_ms then
+          [ bad "retry.max_ms" (Printf.sprintf "is %d, below initial_ms (%d)" r.max_ms r.initial_ms) ]
+        else [])
+  @ match timeout with Some t when t <= 0 -> [ bad "timeout_ms" (Printf.sprintf "is %d, and must be positive" t) ] | _ -> []
+
+let check_policies (g : Definition.t) =
+  let defaults =
+    match g.defaults with None -> [] | Some d -> check_retry_settings "defaults" d.retry d.timeout_ms
+  in
+  defaults
+  @ List.concat_map
+      (fun (n : Definition.node) ->
+        check_retry_settings n.name n.retry n.timeout_ms
+        @
+        let p = Policy.effective g n in
+        if p.attempts > 1 && n.on_resume <> `Rerun then [ Retry_without_rerun n.name ] else [])
+      g.nodes
+
 let of_graph ?(registry = Registry.default) (g : Definition.t) =
   let known, duplicate_errors = index_nodes g in
   let edges, edge_errors = index_edges g known in
@@ -189,7 +227,14 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
         | Ok run ->
             let routes, may_end = declared_routes g n.name in
             Hashtbl.replace prepared n.name
-              { definition = n; run; edge = Hashtbl.find_opt edges n.name; routes; may_end };
+              {
+                definition = n;
+                run;
+                edge = Hashtbl.find_opt edges n.name;
+                routes;
+                may_end;
+                policy = Policy.effective g n;
+              };
             None
         | Error message ->
             if Registry.mem ~registry n.handler then
@@ -199,6 +244,7 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
   in
   let structural =
     duplicate_errors @ edge_errors @ route_errors @ start_errors @ budget_errors @ policy_errors
+    @ check_policies g
   in
   match (structural, start) with
   | [], Some start ->

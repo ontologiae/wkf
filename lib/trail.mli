@@ -20,6 +20,7 @@ type step = State_t.step = {
           that failed under a [`Continue] policy: it is deemed to have returned
           nothing. *)
   failure : string option;  (** the message, if this node failed *)
+  attempts : int;  (** how many attempts it took; 1 without a retry policy *)
 }
 
 type t = step list

@@ -10,7 +10,8 @@ let table_of t =
   List.iter
     (fun v ->
       let own =
-        match Loaded.find t v with Some n -> n.definition.Definition.max_cost | None -> 0
+        (* every attempt may cost (SPEC-flow EXG-FON-017) *)
+        match Loaded.find t v with Some n -> n.definition.Definition.max_cost * n.policy.attempts | None -> 0
       in
       let worst_successor =
         List.fold_left (fun acc s -> max acc (cost_of s)) 0 (Dag.successors dag v)

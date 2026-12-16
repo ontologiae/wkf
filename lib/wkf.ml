@@ -103,5 +103,8 @@ module Dot = Dot
 module Run = Run
 (** What a handler can know about, and say during, the traversal it runs in. *)
 
+module Policy = Policy
+(** Retry and timeout, as a node runs under them. *)
+
 module Control = Control
 (** Asking running traversals to stop cleanly at the next node boundary. *)

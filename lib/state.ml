@@ -125,7 +125,7 @@ let patch loaded t ~as_node ~output =
                              that returned"
                as_node reason)
       | Ok reading -> (
-          let step = { Trail.node = as_node; handler = node.definition.handler; output; failure = None } in
+          let step = { Trail.node = as_node; handler = node.definition.handler; output; failure = None; attempts = 1 } in
           let trail = t.trail @ [ step ] in
           let price = fst (Rules.price ~current:t.price reading.price) in
           let base =

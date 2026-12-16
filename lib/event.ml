@@ -25,10 +25,11 @@ type t =
   | Traversal_drained of { node : string; reason : string }
   | Traversal_awaiting of { node : string; reason : string }
   | Resumed_without_digest of { graph : string; node : string }
+  | Node_retry_scheduled of { node : string; attempt : int; of_ : int; delay_ms : int; message : string }
 
 let level = function
   | Node_failed _ | Traversal_interrupted _ | Budget_exhausted _ | Checkpoint_refused _ -> `Error
-  | Node_rerun_after_cut _ | Resumed_without_digest _ -> `Warning
+  | Node_rerun_after_cut _ | Resumed_without_digest _ | Node_retry_scheduled _ -> `Warning
   | Price_raise_refused _ | Terminal_named_next _ | Suspension_ignored _ -> `Warning
   | _ -> `Info
 
@@ -80,3 +81,5 @@ let to_string = function
   | Traversal_awaiting { node; reason } -> Printf.sprintf "awaiting at %S: %s" node reason
   | Resumed_without_digest { graph; node } ->
       Printf.sprintf "resumed %S of graph %S from a state that carries no graph digest" node graph
+  | Node_retry_scheduled { node; attempt; of_; delay_ms; message } ->
+      Printf.sprintf "node %S failed (attempt %d of %d): %s; retrying in %d ms" node attempt of_ message delay_ms

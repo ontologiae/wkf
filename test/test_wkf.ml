@@ -6,7 +6,7 @@ let registry = Handlers.registry
 let node ?(handler = "echo") ?(config = `Assoc []) ?(max_cost = 0) ?(on_failure = `Stop)
     ?failure_target ?(on_resume = `Fail) ?(start = false) ?(terminal = false) name : Wkf.Graph.node
     =
-  { name; handler; config; max_cost; on_failure; failure_target; on_resume; start; terminal }
+  { name; handler; config; max_cost; on_failure; failure_target; on_resume; start; terminal; retry = None; timeout_ms = None }
 
 (* [routes] pairs a node with where it may go, [None] for "may end here". *)
 let graph ?(name = "g") ?(node_budget = 50) ?(routes = []) nodes edges : Wkf.Graph.t =
@@ -16,6 +16,7 @@ let graph ?(name = "g") ?(node_budget = 50) ?(routes = []) nodes edges : Wkf.Gra
     nodes;
     edges = List.map (fun (from_, to_) -> { Wkf.Graph.from_; to_ }) edges;
     routes = List.map (fun (from_node, to_node) -> { Wkf.Graph.from_node; to_node }) routes;
+    defaults = None;
   }
 
 let load g = Wkf.Loaded.of_graph ~registry g

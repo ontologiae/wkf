@@ -1,7 +1,7 @@
 (library
  (name wkf)
  (public_name wkf)
- (libraries lwt yojson atdgen-runtime ocamlgraph))
+ (libraries lwt lwt.unix yojson atdgen-runtime ocamlgraph))
 
 ; atdgen turns definition.atd into the graph types (-t) and their JSON readers
 ; and writers (-j). -j-std keeps the output to standard JSON, which is what a

@@ -18,6 +18,21 @@ type on_resume = Definition_t.on_resume
     [`Fail] -- the default -- deems it to have failed and lets its own
     {!on_failure} decide; [`Rerun] says its work may simply be done again. *)
 
+type retry = Definition_t.retry = {
+  max_attempts : int;  (** 1 is a single attempt *)
+  initial_ms : int;  (** 500 by default *)
+  backoff : float;  (** 2.0 by default *)
+  max_ms : int;  (** 128 000 by default *)
+  jitter : bool;  (** true by default: the delay is drawn in [\[0.5, 1\]] of its value *)
+}
+(** How a node retries a failed attempt. The delay before attempt [n + 1] is
+    [min (initial_ms * backoff ** (n - 1)) max_ms] milliseconds, times a uniform
+    draw in [\[0.5, 1\]] when [jitter]. Only a node declared [on_resume:
+    rerun] may retry, and the loader refuses the others. *)
+
+type defaults = Definition_t.defaults = { retry : retry option; timeout_ms : int option }
+(** What a graph applies to the nodes that declare neither. *)
+
 type node = Definition_t.node = {
   name : string;
   handler : string;  (** the name of a handler in the registry *)
@@ -28,6 +43,8 @@ type node = Definition_t.node = {
   on_resume : on_resume;  (** what a resume does with it if it was in flight *)
   start : bool;
   terminal : bool;
+  retry : retry option;  (** overrides the graph's {!defaults} *)
+  timeout_ms : int option;  (** overrides the graph's {!defaults} *)
 }
 
 type edge = Definition_t.edge = { from_ : string; to_ : string }
@@ -43,6 +60,7 @@ type graph = Definition_t.graph = {
   nodes : node list;
   edges : edge list;
   routes : route list;  (** declared, never followed by default *)
+  defaults : defaults option;
 }
 
 type t = graph
