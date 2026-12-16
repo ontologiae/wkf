@@ -4,7 +4,7 @@
 
 ; The number the packages of this host's dependants constrain on (SPEC-flow-realisation.md §7.6).
 ; Raised, and tagged v<number> in git, whenever the public contract of the core changes.
-(version 0.2.0~f2)
+(version 0.2.0)
 
 (generate_opam_files true)
 
@@ -17,7 +17,7 @@
 
 (package
  (name wkf)
- (synopsis "A flat DAG workflow engine whose nodes are registered handlers")
+ (synopsis "A flat workflow engine whose nodes are registered handlers")
  (description
   "wkf executes an acyclic, flat graph of nodes. A node is a call to a handler \
    registered by the host; a node routes when its output names the next one. \

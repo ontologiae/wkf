@@ -32,6 +32,9 @@ type node = private {
   may_end : bool;  (** a route without [to] lets it end the traversal *)
   policy : Policy.t;  (** retry and timeout, the graph's defaults applied *)
   max_visits : int option;  (** see {!Definition.node} *)
+  cost : int;
+      (** what one attempt of the node may cost: its [max_cost], or for a
+          {!Registry.BOUNDED} handler the bound of the graphs it plays *)
 }
 
 type t
@@ -59,6 +62,11 @@ type error =
       (** A retry or timeout setting out of range; [node] is ["defaults"] for
           the graph's own. *)
   | Invalid_max_visits of { node : string; value : int }
+  | Unknown_graph_reference of { node : string; graph : string }
+      (** A {!Registry.BOUNDED} node plays a graph whose bound [bound_of] does
+          not give: unknown, or not loaded yet. Ordering the loads, and
+          refusing a cycle of references between graphs, is a catalogue's
+          work, which sees several graphs; this function sees one. *)
 
 type warning =
   | Unreachable_node of string
@@ -78,14 +86,24 @@ type warning =
       (** The nodes of a declared loop, one of which at least has no
           [max_visits]: only the node budget bounds the loop, and the cost
           bound of the graph is the budget's (see {!Cost}). *)
+  | Max_cost_below_bound of { node : string; declared : int; bound : int }
+      (** A {!Registry.BOUNDED} node declares less than the bound of the
+          graphs it plays; the bound is retained. *)
 
 val string_of_error : error -> string
 val string_of_warning : warning -> string
 
 val of_graph :
-  ?registry:Registry.t -> Definition.t -> (t * warning list, error list) result
+  ?registry:Registry.t ->
+  ?bound_of:(string -> int option) ->
+  Definition.t ->
+  (t * warning list, error list) result
 (** Checks everything at once and reports {e all} the errors, not the first:
-    fixing a graph one refusal at a time is how an afternoon goes. *)
+    fixing a graph one refusal at a time is how an afternoon goes.
+
+    [bound_of] gives the bound of another graph by its name -- what a
+    {!Registry.BOUNDED} node needs; [None] for all by default, which refuses
+    any such node that plays a graph. *)
 
 val graph : t -> Definition.t
 val start : t -> string

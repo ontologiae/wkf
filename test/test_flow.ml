@@ -849,6 +849,73 @@ let the_bound_is_cheap () =
     (List.nth times 99 *. 1000.);
   Alcotest.(check bool) (Printf.sprintf "median %.3f ms under 10 ms" median) true (median < 10.)
 
+
+(* ---- the BOUNDED hook (core of lot F4, EXG-FON-206) ---- *)
+
+(* plays [graph] [branches] times; its bound is theirs *)
+module Plays = struct
+  let name = "plays"
+
+  type config = { graph : string; branches : int }
+
+  let read_config = function
+    | `Assoc l -> (
+        match (List.assoc_opt "graph" l, List.assoc_opt "branches" l) with
+        | Some (`String graph), Some (`Int branches) -> { graph; branches }
+        | _ -> failwith "plays: graph (string) and branches (int) expected")
+    | _ -> failwith "plays: an object expected"
+
+  let run ~config:_ ~context:_ ~trail:_ = Lwt.return (Ok (`Assoc []))
+  let references c = [ c.graph ]
+  let bound c ~bound_of = c.branches * bound_of c.graph
+end
+
+let composite ?(max_cost = 0) ?(attempts = 1) () =
+  Printf.sprintf
+    {|{ "name": "parent", "nodes": [
+        { "name": "fan", "handler": "plays", "start": true, "terminal": true, "max_cost": %d, "on_resume": "rerun",
+          "retry": { "max_attempts": %d }, "config": { "graph": "child", "branches": 3 } } ] }|}
+    max_cost attempts
+
+let bounded_registry () =
+  let r = registry_with [] in
+  Wkf.Registry.register_bounded ~registry:r (module Plays);
+  r
+
+let of_graph ?bound_of json = Wkf.Loaded.of_graph ~registry:(bounded_registry ()) ?bound_of (graph_of_json json)
+
+let a_composite_takes_the_bound_of_its_graphs () =
+  let child = function "child" -> Some 40 | _ -> None in
+  (match of_graph ~bound_of:child (composite ~max_cost:10 ()) with
+  | Ok (l, ws) ->
+      Alcotest.(check int) "3 x 40, not the declared 10" 120 (Wkf.Cost.from_start l);
+      let ws = String.concat "; " (List.map Wkf.Loaded.string_of_warning ws) in
+      check_contains "the warning" ws "max_cost 10";
+      check_contains "the warning" ws "(120)"
+  | Error es -> Alcotest.failf "refused: %s" (String.concat "; " (List.map Wkf.Loaded.string_of_error es)));
+  (match of_graph ~bound_of:child (composite ~max_cost:500 ()) with
+  | Ok (l, ws) ->
+      Alcotest.(check int) "the computed bound is retained" 120 (Wkf.Cost.from_start l);
+      Alcotest.(check (list string)) "no warning above the bound" [] (List.map Wkf.Loaded.string_of_warning ws)
+  | Error _ -> Alcotest.fail "refused");
+  (match of_graph ~bound_of:child (composite ~attempts:2 ()) with
+  | Ok (l, _) -> Alcotest.(check int) "every attempt may play the graphs" 240 (Wkf.Cost.from_start l)
+  | Error _ -> Alcotest.fail "refused");
+  Alcotest.(check (result (list string) string)) "references read through the registry" (Ok [ "child" ])
+    (Wkf.Registry.references ~registry:(bounded_registry ()) "plays" (`Assoc [ ("graph", `String "child"); ("branches", `Int 1) ]));
+  Alcotest.(check (result (list string) string)) "none for an ordinary handler" (Ok [])
+    (Wkf.Registry.references ~registry:(bounded_registry ()) "echo" (`Assoc []))
+
+let an_unknown_reference_is_refused () =
+  List.iter
+    (fun bound_of ->
+      match of_graph ?bound_of (composite ()) with
+      | Ok _ -> Alcotest.fail "a composite playing an unknown graph was accepted"
+      | Error es ->
+          let es = String.concat "; " (List.map Wkf.Loaded.string_of_error es) in
+          check_contains "the error" es "\"fan\" plays graph \"child\"")
+    [ None; Some (fun _ -> None) ]
+
 let () =
   let case name f = Alcotest.test_case name `Quick f in
   Alcotest.run "wkf-flow, the core"
@@ -891,4 +958,6 @@ let () =
       ("EXG-FON-023 steps", [ case "8 on the cycle, capped by what is left" steps_follow_the_same_rules ]);
       ("EXG-FON-024 drawing", [ case "loop arrows bold, max_visits written" loops_are_drawn ]);
       ("EXG-PERF-001 bound", [ case "200 nodes, budget 50, under 10 ms" the_bound_is_cheap ]);
+      ( "EXG-FON-206 BOUNDED hook",
+        [ case "a composite costs the bound of its graphs" a_composite_takes_the_bound_of_its_graphs; case "an unknown reference is refused" an_unknown_reference_is_refused ] );
     ]

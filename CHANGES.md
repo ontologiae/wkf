@@ -5,6 +5,34 @@ host has to do about it (SPEC-flow EXG-EXP-006, SPEC-flow-realisation §7.1). A
 host on commit `c64eb51` that uses none of the additions keeps the same
 observable behaviour: the witnesses of `test/temoins/` prove it at every lot.
 
+## 0.2.0 — the BOUNDED hook (core part of lot F4 of SPEC-flow)
+
+This version closes the 0.2 series: lots F0, F1, F2 and this hook. It is the
+first one an extension may require (`"wkf" {>= "0.2.0" & < "0.3.0"}`).
+
+### Additions
+
+- `Registry.BOUNDED`: a handler that plays other graphs says which
+  (`references config`) and computes its bound from theirs
+  (`bound config ~bound_of`). It is registered with `register_bounded`.
+- `Loaded.of_graph ?bound_of`: the bound of another graph by its name. A
+  `BOUNDED` node costs the bound it computes, retained in place of its declared
+  `max_cost` (`Loaded.node.cost`); `Loaded.Max_cost_below_bound` warns when the
+  declared figure is lower.
+- `Registry.references`, `Registry.bounded`: what a catalogue loading several
+  graphs reads to order them.
+- `Cost` reads `Loaded.node.cost` (equal to `max_cost` for every ordinary node).
+
+### Breaks, and what to do
+
+| What | Effect on a host | Gesture |
+|---|---|---|
+| `Loaded.error` gains `Unknown_graph_reference`; `Loaded.warning` gains `Max_cost_below_bound` | warning 8 on an exhaustive match | go through `string_of_error` and `string_of_warning` |
+| `Loaded.of_graph` gains `?bound_of` | none: an optional argument | — |
+| `Loaded.node` gains `cost` | none: the type is private | — |
+
+No schema change.
+
 ## 0.2.0~f2 — declared loops, max_visits, the bound (lot F2 of SPEC-flow)
 
 ### Additions

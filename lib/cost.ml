@@ -19,7 +19,7 @@
 
 (* What a node costs at worst: every attempt may cost (EXG-FON-017). *)
 let own t name =
-  match Loaded.find t name with Some n -> n.definition.Definition.max_cost * n.policy.attempts | None -> 0
+  match Loaded.find t name with Some n -> n.cost * n.policy.attempts | None -> 0
 
 (* The graph as arrays, read once: the dynamic programme below visits every
    node and successor [node_budget] times, and a list scan per visit made it

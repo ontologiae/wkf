@@ -1,4 +1,4 @@
-# wkf — a flat DAG workflow engine for OCaml
+# wkf — a flat workflow engine for OCaml
 
 An execution graph, defined outside the program, whose nodes call registered
 functions and some of which decide where to go next.
@@ -24,7 +24,8 @@ Most of what this library is worth is in what it does **not** do.
 * **It is not a statechart.** No nested states, no parallel regions, no history
   states, no inter-level transitions. Each of those solves a real problem, and
   each costs an execution semantics one can no longer read and corner cases one
-  can no longer test. This runs a flat, acyclic graph.
+  can no longer test. This runs a flat graph, acyclic but for the loops it
+  declares (an edge or a route marked `loop`).
 * **It knows nothing about your domain.** No database, no HTTP framework, no
   billing, no model provider, no user. A node is a call to a handler; what
   tells a node that queries a language model from a node that computes
@@ -97,14 +98,18 @@ runs — and it shouts rather than falling back.
 **6. Everything checkable is checked when the graph is loaded**, not during a
 traversal someone is waiting for: handler names, every node's configuration
 (each handler reads its own, so a malformed one is refused by field name),
-exactly one start, no edge or fallback branch leaving the graph, and
-acyclicity — where the refusal **names the nodes of the cycle**, because "this
-graph has a cycle" helps nobody fix it. What cannot be an error is a warning:
+exactly one start, no edge or fallback branch leaving the graph, and no cycle
+but those declared by an edge or a route marked `loop` — where the refusal
+**names the nodes of the cycle**, because "this graph has a cycle" helps nobody
+fix it. What cannot be an error is a warning:
 an unreachable node is usually a forgotten edge, but writing a graph in pieces
 is legitimate.
 
 **7. The failure policy belongs to the node**, not to the engine: `stop`
-(the default), `continue`, `divert` to a fallback branch. The default is the
+(the default), `continue`, `divert` to a fallback branch. Before it applies, a
+node may be retried (`retry`, `timeout_ms`, or the graph's `defaults`), with an
+exponential, capped and jittered delay; an output carrying `"retryable": false`
+is not retried. The default is the
 safe one — an engine that carries on by default turns every outage into a
 silent degradation; you have to *write* `continue` to get it. A failure is
 logged whatever the policy: "carry on" means the traversal goes on, never that
@@ -116,15 +121,15 @@ deliver dearer. It is never accumulated, because a price known only at the end
 cannot be announced at the start. The engine does not know what the number
 means: it carries an integer and hands it back.
 
-`Wkf.Cost` computes the most expensive path through the declared graph, so that
-you can check it against the price your entry node announces before selling it.
-**And it tells you when it cannot**: if a node reachable from the start has no
-declared edge, its handler decides where to go, nothing written down bounds the
-traversal, and the verdict says so and names that node rather than handing back
-a number that understates the worst path. Since the entry node is typically
-both the one that posts the price and the one that routes, expect that verdict
-and read it as what it is — the bound has to come from somewhere else, such as
-per-node costs plus a node budget you trust.
+`Wkf.Cost` computes a bound of what a traversal may cost, so that you can check
+it against the price your entry node announces before selling it. The node
+budget bounds every traversal, loops or not: the bound is the most expensive
+walk of at most `node_budget` nodes, every node counting `max_cost` times its
+attempts. A node that routes without declaring its routes counts as able to go
+anywhere; the bound stays finite, only **coarse**, and the verdict names those
+nodes, since declaring their routes would tighten it. When every declared loop
+gives each of its nodes a `max_visits`, a second bound -- loops weighed by
+their visits -- is computed, and the smaller retained.
 
 **9. A traversal is a transaction for your state and for the price, never for
 side effects that have already left.** A node that called an outside service
@@ -308,12 +313,33 @@ lines to a node's label -- what its configuration says, which only the host
 knows how to read. Every label is escaped: Graphviz takes a double quote as the
 end of a label, and does not complain.
 
+## Observing, stopping, replaying (0.2)
+
+- `Wkf.Run.emit` publishes values while a handler runs (`Event.Node_emitted`),
+  `Wkf.Run.info` tells it where it is (graph, node, visit, attempt).
+- `Wkf.Control.request_drain` stops a traversal at the next node boundary; the
+  outcome `Drained` is resumable with nothing lost.
+- A handler that returns `await` stops the traversal *on* its node, which a
+  resume runs again (`on_resume: rerun` only); `pending` says what is awaited.
+- A state carries the digest of its graph: resuming under a changed graph is
+  refused unless `~accept_changed:true`. `State.rewind` and `State.patch` build
+  a state to replay from.
+- `max_visits` bounds the visits of a node; the visit beyond fails the node,
+  and a `divert` is the clean way out of a loop.
+- A handler registered with `Registry.register_bounded` plays other graphs
+  (a subgraph, a fan-out) and costs their bound: `Loaded.of_graph ~bound_of`.
+
+What changed, version by version, what breaks and what to do about it:
+`CHANGES.md`. Storage, subgraphs, streams and model calls live in a separate
+set of packages built on these hooks; this one stays without storage or domain.
+
 ## Running the example, and the tests
 
 ```sh
 dune exec example/demo.exe    # loads, checks, prices, draws and walks a graph twice
 dune exec example/cut.exe     # a traversal cut mid-node, and picked up again
 dune runtest
+test/schema/test_schema.sh    # the schema against one of commit c64eb51 (needs PostgreSQL)
 ```
 
 ## Design notes

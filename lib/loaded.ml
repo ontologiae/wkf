@@ -6,6 +6,7 @@ type node = {
   may_end : bool;
   policy : Policy.t;
   max_visits : int option;
+  cost : int;
 }
 
 type t = {
@@ -32,6 +33,7 @@ type error =
   | Retry_without_rerun of string
   | Invalid_policy of { node : string; field : string; message : string }
   | Invalid_max_visits of { node : string; value : int }
+  | Unknown_graph_reference of { node : string; graph : string }
 
 type warning =
   | Unreachable_node of string
@@ -39,6 +41,7 @@ type warning =
   | Terminal_with_route of string
   | No_way_out of string
   | Loop_without_limit of string list
+  | Max_cost_below_bound of { node : string; declared : int; bound : int }
 
 let string_of_error = function
   | No_start_node -> "no node is marked as the start of the graph"
@@ -76,6 +79,10 @@ let string_of_error = function
       else Printf.sprintf "node %S: %s %s" node field message
   | Invalid_max_visits { node; value } ->
       Printf.sprintf "node %S: max_visits is %d, and must be at least 1" node value
+  | Unknown_graph_reference { node; graph } ->
+      Printf.sprintf
+        "node %S plays graph %S, whose bound is not known here: load %S first, or it does not exist" node graph
+        graph
 
 let string_of_warning = function
   | Unreachable_node n ->
@@ -100,6 +107,10 @@ let string_of_warning = function
         "the declared loop through %s does not give every node a max_visits: only the node budget bounds \
          it, and so does its cost bound"
         (String.concat ", " (List.map (Printf.sprintf "%S") ns))
+  | Max_cost_below_bound { node; declared; bound } ->
+      Printf.sprintf
+        "node %S declares max_cost %d, below the bound of the graphs it plays (%d): the bound is retained"
+        node declared bound
 
 (* Duplicates, and the outgoing edges gathered per node. Both are needed before
    anything else: the rest of the checks look nodes and edges up by name. *)
@@ -217,7 +228,7 @@ let check_policies (g : Definition.t) =
         if p.attempts > 1 && n.on_resume <> `Rerun then [ Retry_without_rerun n.name ] else [])
       g.nodes
 
-let of_graph ?(registry = Registry.default) (g : Definition.t) =
+let of_graph ?(registry = Registry.default) ?(bound_of = fun _ -> None) (g : Definition.t) =
   let known, duplicate_errors = index_nodes g in
   let edges, edge_errors = index_edges g known in
   let start, start_errors = check_start g in
@@ -238,6 +249,7 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
             let routes, may_end = declared_routes g n.name in
             Hashtbl.replace prepared n.name
               {
+                cost = n.max_cost;
                 definition = n;
                 run;
                 edge = Hashtbl.find_opt edges n.name;
@@ -253,6 +265,25 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
             else Some (Unknown_handler { node = n.name; handler = n.handler }))
       g.nodes
   in
+  (* A composite node: its cost is the bound of the graphs it plays, never the
+     figure written next to it (EXG-FON-206). *)
+  let reference_errors, bound_warnings =
+    List.fold_left
+      (fun (errors, warnings) (n : Definition.node) ->
+        match (Hashtbl.find_opt prepared n.name, Registry.bounded ~registry n.handler n.config) with
+        | Some node, Some (Ok b) -> (
+            let unknown = List.filter (fun r -> bound_of r = None) b.references in
+            match unknown with
+            | _ :: _ -> (errors @ List.map (fun graph -> Unknown_graph_reference { node = n.name; graph }) unknown, warnings)
+            | [] ->
+                let bound = b.bound ~bound_of:(fun r -> Option.value (bound_of r) ~default:0) in
+                Hashtbl.replace prepared n.name { node with cost = bound };
+                let w = if n.max_cost < bound then [ Max_cost_below_bound { node = n.name; declared = n.max_cost; bound } ] else [] in
+                (errors, warnings @ w))
+        | _ -> (errors, warnings))
+      ([], []) g.nodes
+  in
+  let handler_errors = handler_errors @ reference_errors in
   let visit_errors =
     List.filter_map
       (fun (n : Definition.node) ->
@@ -320,7 +351,7 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
               if unlimited = [] then None else Some (Loop_without_limit component))
             (Dag.loops dag)
         in
-        Ok ({ graph = g; start; nodes = prepared; dag; digest = digest_of g }, warnings @ loop_warnings)
+        Ok ({ graph = g; start; nodes = prepared; dag; digest = digest_of g }, warnings @ loop_warnings @ bound_warnings)
   | _ -> Error (structural @ handler_errors)
 
 let graph t = t.graph

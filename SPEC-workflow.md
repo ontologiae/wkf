@@ -71,6 +71,17 @@ Deux filets, parce qu'une déclaration ne suffit pas :
   la ligne du graphe. Le premier filet attrape la faute de saisie ; le second
   attrape ce que le premier a raté, et personne n'a jamais regretté une borne.
 
+> **Amendement du 16 décembre 2026 (SPEC-flow, lot F2, version 0.2.0).**
+> L'acyclicité devient l'**absence de cycle non déclaré**. Une arête ou une
+> route marquée `loop` peut fermer un cycle (la boucle d'un agent : modèle,
+> outils, modèle) ; tout autre cycle reste refusé, avec ses nœuds nommés. Le
+> premier filet garde donc sa fonction : attraper le cycle écrit par erreur.
+> La borne d'une traversée ne repose plus sur l'acyclicité mais sur le plafond
+> de nœuds, qui borne tout parcours, cycle ou non (§6.2) ; `max_visits` borne
+> en outre les visites d'un nœud. Dans le tableau ci-dessus, « des régions
+> parallèles » se précise ainsi : pas de super-étapes parallèles ; un éventail
+> se joue à l'intérieur d'un nœud (`Fanout` de `wkf-flow`, lot F4).
+
 ---
 
 ## 2. Un nœud, c'est un appel de fonction
@@ -166,6 +177,14 @@ qu'elle a lu, et cela devient une requête sur du `jsonb` plutôt qu'une migrati
 La sortie de chaque nœud visité est empilée dans la trace de la traversée, dans
 l'ordre. Cette trace n'est pas qu'un journal pour l'hôte : les fonctions
 suivantes de la même traversée la relisent aussi — cf. §3.3.
+
+> **Amendement du 16 décembre 2026 (SPEC-flow, lots F0 et F1, version 0.2.0).**
+> Les champs réservés sont, dans leur nom anglais du paquet : `next`, `price`,
+> `failure`, `suspend`, `await`, `pending` (F0 : la traversée s'arrête *sur*
+> le nœud, qu'une reprise rejoue ; seulement sur un nœud `on_resume: rerun`)
+> et `retryable` (F1 : `false` interdit de retenter l'échec). Le détail et la
+> conduite à tenir pour un hôte qui rendait déjà l'un d'eux sont dans
+> `CHANGES.md`.
 
 ---
 
@@ -306,6 +325,15 @@ défaut transforme chaque panne en dégradation silencieuse ; il faut avoir à
 **Un échec se journalise toujours**, quelle que soit la politique. `poursuivre`
 veut dire « la traversée continue », jamais « on n'en parle pas ».
 
+> **Amendement du 16 décembre 2026 (SPEC-flow, lot F1, version 0.2.0).** La
+> politique d'échec reçoit un préalable : la **retentative**. Un nœud (ou le
+> graphe, par ses défauts) peut déclarer `retry` (nombre de tentatives, délai
+> initial, facteur, plafond, gigue) et `timeout_ms`. Tout échec est retenté,
+> sauf une sortie qui porte `retryable: false` ; `on_failure` ne s'applique
+> qu'une fois les tentatives épuisées. Un nœud qui retente doit être
+> `on_resume: rerun`, sans quoi le chargement le refuse. Une visite au-delà de
+> `max_visits` (F2) est un échec du nœud, traité par la même politique.
+
 ---
 
 ## 6. Le prix d'une traversée
@@ -355,6 +383,17 @@ val cout_maximal : graphe -> nom_de_noeud -> int
 
 C'est une vérification qu'on ne peut pas faire sans acyclicité, et c'est la
 raison pour laquelle le §1 en fait une règle plutôt qu'une préférence.
+
+> **Amendement du 16 décembre 2026 (SPEC-flow, lot F2, version 0.2.0).** Le
+> chemin le plus cher devient une **borne** : le parcours le plus cher d'au
+> plus `node_budget` nœuds, par programmation dynamique sur (nœud, nœuds
+> restants), chaque nœud comptant `max_cost × max_attempts`. Un nœud qui route
+> sans déclarer ses routes compte comme pouvant aller partout : la borne reste
+> finie, seulement grossière, et le verdict nomme ces nœuds (`coarse`). Quand
+> chaque boucle déclarée borne ses nœuds par `max_visits`, le plus long chemin
+> du graphe condensé est une seconde borne, et la plus petite est retenue. Le
+> verdict `Unbounded` disparaît : `Within` et `Over` portent `coarse`. Un nœud
+> composite (`Registry.BOUNDED`, lot F4) coûte la borne des graphes qu'il joue.
 
 ---
 
@@ -731,6 +770,13 @@ cela ne ferme aucune porte à qui installera ce moteur.
 **Ce qu'on écrit quand même nous-mêmes** : la lecture du schéma vers le graphe,
 et la programmation dynamique du chemin le plus cher. Le premier est propre à
 nos tables, le second tient en dix lignes une fois l'ordre topologique obtenu.
+
+> **Amendement du 16 décembre 2026 (SPEC-flow, lot F2, version 0.2.0).**
+> `ocamlgraph` sert toujours à nommer les cycles non déclarés (composantes du
+> graphe privé de ses arêtes `loop`) et sert en outre à condenser les
+> composantes du graphe complet pour la borne par composantes. L'ordre
+> topologique n'a plus d'appelant : la borne se calcule par programmation
+> dynamique sur le nombre de nœuds restants, qui n'en a pas besoin.
 
 ## 11. Ce qui n'est pas retenu
 

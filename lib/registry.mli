@@ -72,6 +72,20 @@ module type HANDLER = sig
       Everything else is opaque to the engine and kept in the trail. *)
 end
 
+(** A handler that plays other graphs -- a subgraph, a fan-out -- and so
+    knows its bound only from theirs. The loader asks it which graphs it
+    plays ({!references}) and computes its bound from theirs ({!bound}), in
+    place of the [max_cost] the node declares (SPEC-flow EXG-FON-206). *)
+module type BOUNDED = sig
+  include HANDLER
+
+  val references : config -> string list
+  (** The names of the graphs this node plays. *)
+
+  val bound : config -> bound_of:(string -> int) -> int
+  (** The node's bound, given the bound of each graph it plays. *)
+end
+
 type t
 (** A registry. Create one per process, or take {!default}. *)
 
@@ -85,6 +99,9 @@ exception Duplicate of string
     for when it is meant. *)
 
 val register : ?registry:t -> (module HANDLER) -> unit
+val register_bounded : ?registry:t -> (module BOUNDED) -> unit
+(** {!register}, for a handler whose bound comes from the graphs it plays. *)
+
 val replace : ?registry:t -> (module HANDLER) -> unit
 val mem : ?registry:t -> string -> bool
 val names : ?registry:t -> unit -> string list
@@ -94,6 +111,18 @@ val prepare : ?registry:t -> string -> Yojson.Safe.t -> (runner, string) result
     the runner the engine will call. [Error] if the name is unknown or the
     configuration was refused -- in both cases the message names what went
     wrong. This is what {!Wkf.Loaded.of_graph} calls for every node. *)
+
+val references : ?registry:t -> string -> Yojson.Safe.t -> (string list, string) result
+(** [references name config]: the graphs a node of handler [name] plays, with
+    this configuration. [Ok []] for a handler that is not {!BOUNDED} or that
+    the registry does not know; [Error] when its configuration is refused.
+    What a catalogue reads to load graphs in the order of their references. *)
+
+type bounded = { references : string list; bound : bound_of:(string -> int) -> int }
+
+val bounded : ?registry:t -> string -> Yojson.Safe.t -> (bounded, string) result option
+(** [None] for a handler that is not {!BOUNDED}. What {!Wkf.Loaded.of_graph}
+    calls. *)
 
 val of_string_reader : (string -> 'a) -> Yojson.Safe.t -> 'a
 (** [of_string_reader Mycfg_j.config_of_string] is a {!HANDLER.read_config}.
