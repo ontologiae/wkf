@@ -10,62 +10,58 @@
     Otherwise there exists a path that is sold at a loss, and it will be taken
     eventually -- that is not a hypothesis, it is a path that exists.
 
-    This is what acyclicity buys. On a DAG the most expensive path is a fold
-    over the reverse topological order; on a graph that loops there is no such
-    thing, and everything resting on that number collapses.
+    What the number is: the node budget bounds every traversal, with or
+    without a cycle, so the most expensive walk of at most [node_budget] nodes
+    through what the graph declares is a bound -- exact for the walks the
+    declarations admit. A node that routes without declaring its routes counts
+    as able to go anywhere: the bound stays finite, it is only coarser, and
+    the verdict names the nodes that made it so. When every declared loop gives
+    each of its nodes a [max_visits], the longest path of the condensed graph,
+    a loop weighing the sum of [max_visits * max_cost] of its nodes, is a
+    second bound; the smaller is retained.
+
+    Every attempt of a node may cost: a node counts [max_cost * max_attempts].
+
+    On an acyclic graph with no open node and no path longer than the node
+    budget, all of this is the longest path through the DAG.
 
     @canonical Wkf.Cost *)
 
 val open_nodes : Loaded.t -> string list
 (** The nodes that {e must} route at runtime: not terminal, with no declared
-    edge and no declared route. Nothing static can say where they go, so any
-    bound computed from the declared graph stops being one as soon as a
-    traversal reaches them. Declaring a node's routes closes it: the engine
-    holds it to them, and the most expensive path counts them.
+    edge and no declared route, and pointed at by something (or the start).
+    Nothing static can say where they go, so the bound counts them as able to
+    go anywhere. Declaring a node's routes closes it.
 
     They are not a mistake -- a routing node is the ordinary shape of an entry
-    node -- but they are why {!check_price} has a third verdict. *)
+    node -- but they are why a bound may be {e coarse}. *)
 
-val steps_from : Loaded.t -> string -> int option
+val steps_from : ?visited:int -> Loaded.t -> string -> int option
 (** The most nodes a traversal can still visit from this node, the node itself
-    included, through declared edges, fallback branches and declared routes --
-    what a host shows as "step k of at most n" while a traversal runs: [k] is
-    the visit count the checkpoint carries, [n] is [k - 1 +] this, read at the
-    node being visited. The same caveat as the cost applies: past an
-    {!open_nodes} node it is a lower bound. [None] for a node the graph does
-    not have. *)
+    included -- the same bound with every node weighing one, never more than
+    [node_budget - visited] ([visited] being 0 by default). What a host shows
+    as "step k of at most n" while a traversal runs. [None] for a node the
+    graph does not have. *)
 
 val of_node : Loaded.t -> string -> int option
-(** [of_node t name] is the cost of the most expensive path starting at [name],
-    including [name]'s own [max_cost]. [None] if there is no such node.
-
-    "Path" here means the declared edges and the fallback branches -- what the
-    graph says. A handler that names its successor at runtime can build a path
-    this number never saw; the node budget, not this function, is what stands
-    behind that. *)
+(** [of_node t name] is the bound of a traversal starting at [name], including
+    [name]'s own cost. [None] if there is no such node. *)
 
 val from_start : Loaded.t -> int
 val table : Loaded.t -> (string * int) list
 
 type verdict =
-  | Within of { cost : int; price : int }
-  | Over of { cost : int; price : int }
-  | Unbounded of { cost : int; price : int; routing : string list }
-      (** The declared graph does not bound the traversal: at least one node
-          reachable from the start has no declared edge, so its handler decides
-          where to go and [cost] is only a lower bound.
-
-          This is the honest answer rather than the reassuring one. A number
-          that understates the worst path is worse than no number when money
-          rides on it -- and the shape that produces it is the ordinary one: an
-          entry node that routes, which is precisely the node that posts the
-          price. *)
+  | Within of { cost : int; price : int; coarse : string list }
+  | Over of { cost : int; price : int; coarse : string list }
+      (** [coarse] lists the open nodes on a walk that realises the bound: the
+          bound counts them as able to go anywhere, and declaring their routes
+          would tighten it. Empty when the bound is exact. *)
 
 val check_price : Loaded.t -> price:int -> verdict
-(** Compares the most expensive path from the entry node with the price that
-    node announces. An {!Over} or {!Unbounded} verdict is a {e warning}, and the caller decides
-    what to do with it: the engine knows neither the host's units nor its
-    margin, so it cannot know that an overrun is deliberate. It can, on the
-    other hand, refuse to keep quiet about it. *)
+(** Compares the bound from the entry node with the price that node announces.
+    An {!Over} verdict is a {e warning}, and the caller decides what to do with
+    it: the engine knows neither the host's units nor its margin, so it cannot
+    know that an overrun is deliberate. It can, on the other hand, refuse to
+    keep quiet about it. *)
 
 val string_of_verdict : verdict -> string

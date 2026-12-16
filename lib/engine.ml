@@ -142,13 +142,22 @@ let walk ?(on_event = fun _ -> ()) ?checkpoint ?control ?(sleep = Lwt_unix.sleep
          and every fallback branch. A handler, on the other hand, may name
          anything. *)
       | None -> interrupted name (Printf.sprintf "no node named %S in this graph" name)
-      | Some node ->
+      | Some node -> (
           incr visited;
           Hashtbl.replace visits name (visits_of name + 1);
-          (* The in-flight marker, written before the work starts. It is the
-             whole difference between "n was interrupted mid-work" and "n had
-             not started". *)
-          checkpointed ~node:name `Running (fun () -> execute name node)
+          match node.max_visits with
+          | Some limit when visits_of name > limit ->
+              (* The clean way out of a loop: this visit runs nothing, fails the
+                 node, and its on_failure decides -- typically a divert. It
+                 counts as a visit and leaves a step, like any failure
+                 (SPEC-flow-realisation CC-R05). *)
+              on_event (Event.Visit_limit_reached { node = name; limit });
+              failed name node ~output:(`Assoc []) (Printf.sprintf "visit limit of %d reached" limit)
+          | _ ->
+              (* The in-flight marker, written before the work starts. It is the
+                 whole difference between "n was interrupted mid-work" and "n had
+                 not started". *)
+              checkpointed ~node:name `Running (fun () -> execute name node))
   and execute name (node : Loaded.node) =
     let def = node.definition in
     on_event (Event.Node_started { node = name; handler = def.handler });

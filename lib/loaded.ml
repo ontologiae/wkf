@@ -5,6 +5,7 @@ type node = {
   routes : string list option;
   may_end : bool;
   policy : Policy.t;
+  max_visits : int option;
 }
 
 type t = {
@@ -30,12 +31,14 @@ type error =
   | Cycle of string list
   | Retry_without_rerun of string
   | Invalid_policy of { node : string; field : string; message : string }
+  | Invalid_max_visits of { node : string; value : int }
 
 type warning =
   | Unreachable_node of string
   | Terminal_with_edge of string
   | Terminal_with_route of string
   | No_way_out of string
+  | Loop_without_limit of string list
 
 let string_of_error = function
   | No_start_node -> "no node is marked as the start of the graph"
@@ -71,6 +74,8 @@ let string_of_error = function
   | Invalid_policy { node; field; message } ->
       if String.equal node "defaults" then Printf.sprintf "the graph's defaults: %s %s" field message
       else Printf.sprintf "node %S: %s %s" node field message
+  | Invalid_max_visits { node; value } ->
+      Printf.sprintf "node %S: max_visits is %d, and must be at least 1" node value
 
 let string_of_warning = function
   | Unreachable_node n ->
@@ -90,6 +95,11 @@ let string_of_warning = function
         "node %S is not terminal and has no outgoing edge: unless its handler names a successor, a \
          traversal ends there as interrupted"
         n
+  | Loop_without_limit ns ->
+      Printf.sprintf
+        "the declared loop through %s does not give every node a max_visits: only the node budget bounds \
+         it, and so does its cost bound"
+        (String.concat ", " (List.map (Printf.sprintf "%S") ns))
 
 (* Duplicates, and the outgoing edges gathered per node. Both are needed before
    anything else: the rest of the checks look nodes and edges up by name. *)
@@ -234,6 +244,7 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
                 routes;
                 may_end;
                 policy = Policy.effective g n;
+                max_visits = n.max_visits;
               };
             None
         | Error message ->
@@ -242,9 +253,15 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
             else Some (Unknown_handler { node = n.name; handler = n.handler }))
       g.nodes
   in
+  let visit_errors =
+    List.filter_map
+      (fun (n : Definition.node) ->
+        match n.max_visits with Some v when v < 1 -> Some (Invalid_max_visits { node = n.name; value = v }) | _ -> None)
+      g.nodes
+  in
   let structural =
     duplicate_errors @ edge_errors @ route_errors @ start_errors @ budget_errors @ policy_errors
-    @ check_policies g
+    @ check_policies g @ visit_errors
   in
   match (structural, start) with
   | [], Some start ->
@@ -290,7 +307,20 @@ let of_graph ?(registry = Registry.default) (g : Definition.t) =
                 else None)
               g.nodes
         in
-        Ok ({ graph = g; start; nodes = prepared; dag; digest = digest_of g }, warnings)
+        (* A declared loop is bounded by the node budget alone unless every node
+           of it says how often it may be visited. *)
+        let loop_warnings =
+          List.filter_map
+            (fun component ->
+              let unlimited =
+                List.filter
+                  (fun name -> match Definition.node g name with Some n -> n.max_visits = None | None -> false)
+                  component
+              in
+              if unlimited = [] then None else Some (Loop_without_limit component))
+            (Dag.loops dag)
+        in
+        Ok ({ graph = g; start; nodes = prepared; dag; digest = digest_of g }, warnings @ loop_warnings)
   | _ -> Error (structural @ handler_errors)
 
 let graph t = t.graph
@@ -299,3 +329,5 @@ let find t name = Hashtbl.find_opt t.nodes name
 let node_names t = Definition.node_names t.graph
 let successors t name = Dag.successors t.dag name
 let digest t = t.digest
+let loops t = Dag.loops t.dag
+let components t = Dag.components t.dag

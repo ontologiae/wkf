@@ -82,6 +82,10 @@ type node = {
   (* Beyond this, an execution is cancelled and counts as a failure that may
      be retried. Only promises that can be cancelled are interrupted. *)
   ?timeout_ms : int option;
+  (* Lot F2: beyond this many visits in one traversal, the next one does not
+     run the handler: it is a failure of the node ("visit limit of N reached"),
+     which its on_failure handles -- the clean way out of a loop. *)
+  ?max_visits : int option;
 }
 
 (* Where the traversal goes when the node did not name its successor itself.
@@ -90,6 +94,9 @@ type node = {
 type edge = {
   from_ <json name="from"> : string;
   to_ <json name="to"> : string;
+  (* Lot F2: this edge closes a cycle on purpose. A cycle is refused unless one
+     of its edges or routes says so; the node budget, and max_visits, bound it. *)
+  ~loop : bool;
 }
 
 (* Where a node's handler MAY send the traversal through ["next"], written
@@ -109,6 +116,7 @@ type edge = {
 type route = {
   from_node <json name="from"> : string;
   ?to_node <json name="to"> : string option;
+  ~loop : bool;
 }
 
 type graph = {

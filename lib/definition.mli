@@ -45,11 +45,16 @@ type node = Definition_t.node = {
   terminal : bool;
   retry : retry option;  (** overrides the graph's {!defaults} *)
   timeout_ms : int option;  (** overrides the graph's {!defaults} *)
+  max_visits : int option;
+      (** the visit beyond this many does not run the handler: it fails the
+          node, and [on_failure] takes it from there *)
 }
 
-type edge = Definition_t.edge = { from_ : string; to_ : string }
+type edge = Definition_t.edge = { from_ : string; to_ : string; loop : bool }
+(** [loop]: this edge closes a cycle on purpose. A cycle none of whose edges and
+    routes is marked is refused when the graph is loaded. *)
 
-type route = Definition_t.route = { from_node : string; to_node : string option }
+type route = Definition_t.route = { from_node : string; to_node : string option; loop : bool }
 (** Where a node's handler may send the traversal through ["next"]; [to_node = None]
     says it may end the traversal there. A node that declares routes is held to
     them by the engine; one that declares none routes freely. *)

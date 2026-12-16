@@ -683,6 +683,172 @@ let the_lot_needs_no_real_clock () =
   let dt = Unix.gettimeofday () -. t0 in
   Alcotest.(check bool) (Printf.sprintf "%.3f s, under one second" dt) true (dt < 1.0)
 
+
+(* ---- lot F2: declared loops, max_visits, the bound ---- *)
+
+let load_result ?(handlers = []) json = Wkf.Loaded.of_graph ~registry:(registry_with handlers) (graph_of_json json)
+
+let errors_of json =
+  match load_result json with
+  | Ok _ -> Alcotest.failf "graph accepted, a refusal was expected: %s" json
+  | Error es -> List.map Wkf.Loaded.string_of_error es
+
+let warnings_of json =
+  match load_result json with
+  | Ok (_, ws) -> List.map Wkf.Loaded.string_of_warning ws
+  | Error es -> Alcotest.failf "graph refused: %s" (String.concat "; " (List.map Wkf.Loaded.string_of_error es))
+
+(* a -> b by an edge, b -> a by a route, marked or not; costs 3 and 5 *)
+let two_cycle ?(loop = true) ?(budget = 8) ?(visits = "") () =
+  Printf.sprintf
+    {|{ "name": "cyc", "node_budget": %d, "nodes": [
+        { "name": "a", "handler": "echo", "start": true, "max_cost": 3 %s },
+        { "name": "b", "handler": "echo", "max_cost": 5 %s } ],
+      "edges": [ { "from": "a", "to": "b" } ],
+      "routes": [ { "from": "b", "to": "a", "loop": %b } ] }|}
+    budget visits visits loop
+
+let declared_loops_are_accepted () =
+  ignore (load (two_cycle ()));
+  let errs = String.concat "; " (errors_of (two_cycle ~loop:false ())) in
+  check_contains "unmarked cycle" errs "cycle";
+  Alcotest.(check bool) ("names both nodes: " ^ errs) true (contains errs "a" && contains errs "b");
+  (* b -> a is marked, but b -> c -> b passes through no marked edge *)
+  let other =
+    {|{ "name": "two", "nodes": [
+        { "name": "a", "handler": "echo", "start": true },
+        { "name": "b", "handler": "echo" },
+        { "name": "c", "handler": "echo" } ],
+      "edges": [ { "from": "a", "to": "b" } ],
+      "routes": [ { "from": "b", "to": "a", "loop": true }, { "from": "b", "to": "c" }, { "from": "c", "to": "b" } ] }|}
+  in
+  let errs = String.concat "; " (errors_of other) in
+  check_contains "the other cycle" errs "cycle";
+  Alcotest.(check bool) ("names b and c, not a: " ^ errs) true (contains errs "cycle: b -> c" || contains errs "cycle: c -> b")
+
+let visits_are_limited () =
+  let calls = ref 0 in
+  let again = fn_handler "again" (fun ~config:_ ~context:_ ~trail:_ -> incr calls; Lwt.return (Ok (`Assoc []))) in
+  let loaded =
+    load ~handlers:[ again ]
+      {|{ "name": "v", "nodes": [
+          { "name": "a", "handler": "again", "start": true, "max_visits": 3, "on_failure": "divert", "failure_target": "out" },
+          { "name": "out", "handler": "echo", "terminal": true } ],
+        "edges": [ { "from": "a", "to": "a", "loop": true } ] }|}
+  in
+  let limits = ref [] in
+  let on_event = function Wkf.Event.Visit_limit_reached { node; limit } -> limits := (node, limit) :: !limits | _ -> () in
+  let o = run ~on_event loaded in
+  (match o with Wkf.Engine.Completed _ -> () | o -> Alcotest.failf "not completed: %s" (outcome_string o));
+  Alcotest.(check int) "the handler ran three times" 3 !calls;
+  Alcotest.(check (list (pair string int))) "one event" [ ("a", 3) ] !limits;
+  let trail = Wkf.Engine.trail o in
+  Alcotest.(check (list string)) "the path" [ "a"; "a"; "a"; "a"; "out" ] (List.map (fun (s : Wkf.Trail.step) -> s.node) trail);
+  (match List.nth trail 3 with
+  | { failure = Some f; _ } -> Alcotest.(check string) "its failure" "visit limit of 3 reached" f
+  | _ -> Alcotest.fail "the fourth step carries no failure");
+  let errs = String.concat "; " (errors_of {|{ "name": "z", "nodes": [ { "name": "a", "handler": "echo", "start": true, "terminal": true, "max_visits": 0 } ] }|}) in
+  check_contains "max_visits 0" errs "max_visits"
+
+let loops_without_limit_are_named () =
+  let ws = String.concat "; " (warnings_of (two_cycle ())) in
+  check_contains "unlimited loop" ws "max_visits";
+  let ws = warnings_of (two_cycle ~visits:{|, "max_visits": 2|} ()) in
+  Alcotest.(check bool) ("no loop warning once limited: " ^ String.concat "; " ws) false
+    (List.exists (fun w -> contains w "max_visits") ws)
+
+let the_walk_bound () =
+  Alcotest.(check int) "3/5 cycle, budget 8" 32 (Wkf.Cost.from_start (load (two_cycle ())));
+  let open_entry =
+    {|{ "name": "o", "nodes": [
+        { "name": "e", "handler": "echo", "start": true },
+        { "name": "x", "handler": "echo", "terminal": true, "max_cost": 100 } ] }|}
+  in
+  Alcotest.(check int) "an open node gives a finite bound" 100 (Wkf.Cost.from_start (load open_entry))
+
+let the_component_bound () =
+  Alcotest.(check int) "max_visits 2 each, budget 50" 16
+    (Wkf.Cost.from_start (load (two_cycle ~budget:50 ~visits:{|, "max_visits": 2|} ())));
+  Alcotest.(check int) "unlimited, budget 50: the walk" 200 (Wkf.Cost.from_start (load (two_cycle ~budget:50 ())))
+
+let the_verdict_names_open_nodes () =
+  let open_entry =
+    {|{ "name": "o", "nodes": [
+        { "name": "e", "handler": "echo", "start": true },
+        { "name": "x", "handler": "echo", "terminal": true, "max_cost": 100 } ] }|}
+  in
+  (match Wkf.Cost.check_price (load open_entry) ~price:50 with
+  | Wkf.Cost.Over { cost = 100; price = 50; coarse = [ "e" ] } as v -> check_contains "the text" (Wkf.Cost.string_of_verdict v) "\"e\""
+  | v -> Alcotest.failf "unexpected verdict: %s" (Wkf.Cost.string_of_verdict v));
+  match Wkf.Cost.check_price (load (two_cycle ())) ~price:40 with
+  | Wkf.Cost.Within { cost = 32; price = 40; coarse = [] } -> ()
+  | v -> Alcotest.failf "unexpected verdict: %s" (Wkf.Cost.string_of_verdict v)
+
+let steps_follow_the_same_rules () =
+  let l = load (two_cycle ()) in
+  Alcotest.(check (option int)) "from the start" (Some 8) (Wkf.Cost.steps_from l "a");
+  Alcotest.(check (option int)) "5 visited" (Some 3) (Wkf.Cost.steps_from ~visited:5 l "b");
+  Alcotest.(check (option int)) "all visited" (Some 0) (Wkf.Cost.steps_from ~visited:8 l "b");
+  Alcotest.(check (option int)) "limited loop" (Some 4)
+    (Wkf.Cost.steps_from (load (two_cycle ~budget:50 ~visits:{|, "max_visits": 2|} ())) "a")
+
+let loops_are_drawn () =
+  let dot = Wkf.Dot.of_loaded (load (two_cycle ~visits:{|, "max_visits": 2|} ())) in
+  check_contains "dot" dot "max_visits 2";
+  let line_of arrow = List.find_opt (fun l -> contains l arrow) (String.split_on_char '\n' dot) in
+  (match line_of "\"b\" -> \"a\"" with
+  | Some l -> Alcotest.(check bool) ("the loop route, bold and labelled: " ^ l) true (contains l "style=\"bold\"" && contains l "label=\"loop")
+  | None -> Alcotest.failf "no arrow b -> a: %s" dot);
+  (match line_of "\"a\" -> \"b\"" with
+  | Some l -> Alcotest.(check bool) ("the edge a -> b is plain: " ^ l) false (contains l "bold" || contains l "loop")
+  | None -> Alcotest.failf "no arrow a -> b: %s" dot);
+  let dot =
+    Wkf.Dot.of_loaded
+      (load
+         {|{ "name": "self", "nodes": [
+             { "name": "a", "handler": "echo", "start": true, "max_visits": 3, "on_failure": "divert", "failure_target": "out" },
+             { "name": "out", "handler": "echo", "terminal": true } ],
+           "edges": [ { "from": "a", "to": "a", "loop": true } ] }|})
+  in
+  match List.find_opt (fun l -> contains l "\"a\" -> \"a\"") (String.split_on_char '\n' dot) with
+  | Some l -> Alcotest.(check bool) ("the loop edge, bold and labelled: " ^ l) true (contains l "style=\"bold\"" && contains l "label=\"loop")
+  | None -> Alcotest.failf "no arrow a -> a: %s" dot
+
+(* EXG-PERF-001: 200 nodes, 400 routes and a chain of edges, budget 50 *)
+let the_bound_is_cheap () =
+  let n = 200 in
+  let name i = Printf.sprintf "n%03d" i in
+  let nodes =
+    List.init n (fun i ->
+        Printf.sprintf {|{ "name": "%s", "handler": "echo", "max_cost": %d %s %s }|} (name i) ((i * 7) mod 13)
+          (if i = 0 then {|, "start": true|} else "")
+          (if i = n - 1 then {|, "terminal": true|} else {|, "max_visits": 3|}))
+  in
+  let edges = List.init (n - 1) (fun i -> Printf.sprintf {|{ "from": "%s", "to": "%s" }|} (name i) (name (i + 1))) in
+  let routes =
+    List.concat
+      (List.init (n - 1) (fun i ->
+           let fwd = min (n - 1) (i + 2) and back = max 0 (i - 5) in
+           [ Printf.sprintf {|{ "from": "%s", "to": "%s" }|} (name i) (name fwd);
+             Printf.sprintf {|{ "from": "%s", "to": "%s", "loop": true }|} (name i) (name back) ]))
+  in
+  let json =
+    Printf.sprintf {|{ "name": "big", "node_budget": 50, "nodes": [ %s ], "edges": [ %s ], "routes": [ %s ] }|}
+      (String.concat ", " nodes) (String.concat ", " edges) (String.concat ", " routes)
+  in
+  let l = load json in
+  let times =
+    List.init 100 (fun _ ->
+        let t0 = Unix.gettimeofday () in
+        ignore (Wkf.Cost.check_price l ~price:100);
+        Unix.gettimeofday () -. t0)
+    |> List.sort compare
+  in
+  let median = List.nth times 50 *. 1000. in
+  Printf.printf "EXG-PERF-001: %d routes, check_price median %.3f ms, max %.3f ms over 100 runs\n" (List.length routes) median
+    (List.nth times 99 *. 1000.);
+  Alcotest.(check bool) (Printf.sprintf "median %.3f ms under 10 ms" median) true (median < 10.)
+
 let () =
   let case name f = Alcotest.test_case name `Quick f in
   Alcotest.run "wkf-flow, the core"
@@ -716,4 +882,13 @@ let () =
       ("EXG-FON-015 defaults", [ case "the node wins" defaults_apply_where_nodes_are_silent ]);
       ("EXG-FON-016 injected clock", [ case "the lot runs in under a second" the_lot_needs_no_real_clock ]);
       ("EXG-FON-017 cost", [ case "max_cost x max_attempts" cost_counts_every_attempt ]);
+      ("EXG-FON-018 declared loops", [ case "marked accepted, unmarked refused, the other cycle refused" declared_loops_are_accepted ]);
+      ( "EXG-FON-019 max_visits",
+        [ case "the fourth visit diverts" visits_are_limited; case "a loop without a limit is named" loops_without_limit_are_named ] );
+      ("EXG-FON-020 walk bound", [ case "32 on the 3/5 cycle, finite on an open entry" the_walk_bound ]);
+      ("EXG-FON-021 component bound", [ case "16 with max_visits 2" the_component_bound ]);
+      ("EXG-FON-022 verdict", [ case "Over with coarse = [entry]" the_verdict_names_open_nodes ]);
+      ("EXG-FON-023 steps", [ case "8 on the cycle, capped by what is left" steps_follow_the_same_rules ]);
+      ("EXG-FON-024 drawing", [ case "loop arrows bold, max_visits written" loops_are_drawn ]);
+      ("EXG-PERF-001 bound", [ case "200 nodes, budget 50, under 10 ms" the_bound_is_cheap ]);
     ]

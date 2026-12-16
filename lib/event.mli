@@ -53,6 +53,9 @@ type t =
   | Node_retry_scheduled of { node : string; attempt : int; of_ : int; delay_ms : int; message : string }
       (** Attempt [attempt] of [of_] failed with [message]; the next one
           starts in [delay_ms] milliseconds. *)
+  | Visit_limit_reached of { node : string; limit : int }
+      (** The visit beyond [limit] does not run the handler: the node fails,
+          and its [on_failure] takes it from there. *)
 
 val level : t -> [ `Info | `Warning | `Error ]
 val to_string : t -> string

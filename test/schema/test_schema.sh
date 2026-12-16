@@ -178,5 +178,32 @@ else
   [ "$LOSSY" = "r " ] && ok "the rollback query names the graph that uses the new settings: $LOSSY" || fail "the rollback query says: '$LOSSY'"
 fi
 
+# 10. lot F2: loops and max_visits
+q <<'SQL' >/dev/null || fail "the graph with a loop could not be inserted"
+insert into wkf_graph (name) values ('l');
+insert into wkf_node (graph_id, name, handler, is_start, is_terminal, max_visits)
+select g.id, v.name, 'scripted', v.s, v.t, v.m from wkf_graph g,
+  (values ('a', true, false, 3), ('b', false, false, null::int), ('c', false, true, null::int)) as v(name, s, t, m)
+where g.name = 'l';
+insert into wkf_edge (graph_id, from_node, to_node, loop)
+select a.graph_id, a.id, b.id, false from wkf_node a join wkf_node b using (graph_id) join wkf_graph g on g.id = a.graph_id
+where g.name = 'l' and a.name = 'a' and b.name = 'b';
+insert into wkf_route (graph_id, from_node, to_node, loop)
+select a.graph_id, a.id, b.id, v.l from wkf_node a join wkf_node b using (graph_id) join wkf_graph g on g.id = a.graph_id,
+  (values ('b', 'a', true), ('b', 'b', true), ('b', 'c', false)) as v(f, t, l)
+where g.name = 'l' and a.name = v.f and b.name = v.t;
+SQL
+LJSON=$(q -c "select wkf_graph_json('l')")
+echo "$LJSON" | grep -q '"max_visits": 3' && ok "max_visits comes back" || fail "max_visits lost: $LJSON"
+[ "$(echo "$LJSON" | grep -o '"loop": true' | wc -l)" = 2 ] && ok "the two loop routes come back marked, the others unmarked" || fail "loop marks: $LJSON"
+echo "$LJSON" | $READ_GRAPH >/dev/null && ok "the graph with loops is read by the engine" || fail "wkf_graph_json('l') is not read by the engine"
+q -c "select wkf_graph_json('r')" | grep -q 'loop\|max_visits' && fail "loop or max_visits written on a graph that has none" || ok "nothing written where nothing is declared"
+for bad in "update wkf_route set loop = false where from_node = to_node" \
+           "update wkf_node set max_visits = 0 where name = 'a' and graph_id = (select id from wkf_graph where name = 'l')"; do
+  if q -c "$bad" >/dev/null 2>&1; then fail "accepted: $bad"; else ok "refused: $bad"; fi
+done
+LOSSY=$(q -c "$ROLLBACK_QUERY" | tr '\n' ' ')
+[ "$LOSSY" = "l r " ] && ok "the rollback query names both graphs: $LOSSY" || fail "the rollback query says, after lot F2: '$LOSSY'"
+
 if [ "$FAILS" -gt 0 ]; then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "schema: all checks passed"

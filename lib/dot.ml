@@ -14,9 +14,10 @@ end
 (* The label is what tells the kinds of arrow apart: all are arrows, and they
    mean quite different things to whoever reads the drawing. A declared edge
    is the default; a fallback branch is taken on failure; a route is where a
-   handler may send the traversal, never taken unless it says so. *)
+   handler may send the traversal, never taken unless it says so. An edge or a
+   route marked [loop] closes a cycle: drawn bold, so that nobody reads past it. *)
 module L = struct
-  type t = Declared | Fallback | Route
+  type t = Declared | Fallback | Route | Loop_edge | Loop_route
 
   let compare = compare
   let default = Declared
@@ -65,6 +66,7 @@ module Printer = Graph.Graphviz.Dot (struct
         let lines =
           [ n.name; n.handler ]
           @ (if n.max_cost = 0 then [] else [ Printf.sprintf "max_cost %d" n.max_cost ])
+          @ (match n.max_visits with Some v -> [ Printf.sprintf "max_visits %d" v ] | None -> [])
           @ !annotations n
         in
         [ `Label (String.concat "\\n" (List.map escape lines)) ]
@@ -80,6 +82,8 @@ module Printer = Graph.Graphviz.Dot (struct
     | L.Declared -> []
     | L.Fallback -> [ `Style `Dashed; `Label "on failure"; `Fontsize 10 ]
     | L.Route -> [ `Style `Dotted; `Label "route"; `Fontsize 10 ]
+    | L.Loop_edge -> [ `Style `Bold; `Label "loop"; `Fontsize 10 ]
+    | L.Loop_route -> [ `Style `Bold; `Label "loop (route)"; `Fontsize 10 ]
 end)
 
 let build (g : Definition.t) =
@@ -89,7 +93,7 @@ let build (g : Definition.t) =
     List.fold_left
       (fun acc (e : Definition.edge) ->
         match (node e.from_, node e.to_) with
-        | Some a, Some b -> G.add_edge_e acc (a, L.Declared, b)
+        | Some a, Some b -> G.add_edge_e acc (a, (if e.loop then L.Loop_edge else L.Declared), b)
         | _ -> acc)
       with_vertices g.edges
   in
@@ -111,8 +115,10 @@ let build (g : Definition.t) =
       | Some a -> (
           match r.to_node with
           | None -> G.add_edge_e acc (a, L.Route, End)
-          | Some t when Definition.successor g r.from_node = Some t -> acc
-          | Some t -> ( match node t with Some b -> G.add_edge_e acc (a, L.Route, b) | None -> acc)))
+          | Some t when (not r.loop) && Definition.successor g r.from_node = Some t -> acc
+          | Some t -> (
+              let label = if r.loop then L.Loop_route else L.Route in
+              match node t with Some b -> G.add_edge_e acc (a, label, b) | None -> acc)))
     with_fallbacks g.routes
 
 (* The end vertex needs an id no node has. "end" unless a node is called that,

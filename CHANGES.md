@@ -5,6 +5,74 @@ host has to do about it (SPEC-flow EXG-EXP-006, SPEC-flow-realisation §7.1). A
 host on commit `c64eb51` that uses none of the additions keeps the same
 observable behaviour: the witnesses of `test/temoins/` prove it at every lot.
 
+## 0.2.0~f2 — declared loops, max_visits, the bound (lot F2 of SPEC-flow)
+
+### Additions
+
+- An edge or a route may carry `loop: true`. The loader accepts a cycle whose
+  every occurrence goes through a marked edge or route, and refuses any other
+  with the error `Cycle` of `c64eb51`, unchanged.
+- A node may declare `max_visits`. The visit beyond does not run the handler:
+  `Event.Visit_limit_reached` is emitted, the node fails with
+  `visit limit of N reached`, and its `on_failure` takes over -- a `divert` is
+  the clean way out of a loop. The refused visit counts and leaves a step.
+- `Loaded.Loop_without_limit` warns of a declared loop one node of which has no
+  `max_visits`: only the node budget bounds it.
+- `Cost`: the bound is the most expensive walk of at most `node_budget` nodes
+  (dynamic programme on node × nodes left); an open node counts as able to go
+  anywhere. When every loop limits its nodes, the longest path of the
+  condensed graph is a second bound, and the smaller is retained.
+  `Cost.steps_from` gains `?visited` and never exceeds `node_budget − visited`.
+- `Wkf.Dot` draws loop arrows bold, labelled `loop`, and writes
+  `max_visits N` under the node's name.
+
+### Breaks, and what to do
+
+| What | Effect on a host | Gesture |
+|---|---|---|
+| `Cost.verdict`: `Unbounded` is gone; `Within` and `Over` gain `coarse : string list` | a match on `Unbounded` no longer compiles; warning 9 on a pattern without `; _` | an `Unbounded` becomes `Over` or `Within` with `coarse` non-empty: match on `coarse <> []` where the host warned of an unbounded graph |
+| the bound of a graph with an open node reachable from the start is the budget's walk, no longer the declared path alone | the figure of `from_start`, `of_node`, `table` grows on such graphs only | none; the price check becomes a real one |
+| `Definition.edge` and `route` gain `loop`; `node` gains `max_visits` | a record built literally no longer compiles | add `loop = false`, `max_visits = None`, or build from JSON |
+| `Loaded.error` gains `Invalid_max_visits`; `Loaded.warning` gains `Loop_without_limit`; `Event.t` gains `Visit_limit_reached` | warning 8 on an exhaustive match | go through `string_of_error`, `string_of_warning`, `Event.level` and `Event.to_string` |
+| `Loaded.node` gains `max_visits` | none: the type is private | — |
+
+The text of `string_of_verdict` is the one of `c64eb51` when `coarse` is empty
+(EXG-COMP-006); on the 525 witnesses, the 77 graphs whose verdict was
+`Unbounded` (an open node somewhere, none reached from the start) now read
+`Within` or `Over` with the same figure.
+
+### Schema (`schema/wkf.sql`)
+
+- `wkf_edge.loop` and `wkf_route.loop`, `boolean not null default false`.
+- `wkf_node.max_visits int`, constraint `max_visits_is_positive`.
+- The constraint `a_route_is_not_a_loop` is replaced by
+  `a_route_loops_only_when_declared` (`loop or to_node is distinct from
+  from_node`), in the `create table` for a new database and by
+  `drop constraint if exists` then a `DO` block for an existing one.
+- `wkf_graph_json` writes `loop` only when true and `max_visits` only when set.
+
+### Going back to `c64eb51`, and whether it is still lossless
+
+The functions of `c64eb51` read neither `loop` nor `max_visits` nor the retry
+settings: a graph that declares one is loaded without it -- and a graph with a
+marked loop is then refused as cyclic. Going back is lossless while this query
+returns no row (EXG-NREG-005); it covers lots F1 and F2:
+
+```sql rollback
+select distinct g.name from wkf_graph g
+where g.default_retry_max_attempts is not null or g.default_timeout_ms is not null
+   or exists (select 1 from wkf_node n
+              where n.graph_id = g.id
+                and (n.retry_max_attempts is not null or n.timeout_ms is not null or n.max_visits is not null))
+   or exists (select 1 from wkf_edge e where e.graph_id = g.id and e.loop)
+   or exists (select 1 from wkf_route r where r.graph_id = g.id and r.loop)
+order by g.name;
+```
+
+Going back does not restore `a_route_is_not_a_loop`: `create table if not
+exists` leaves an existing table alone, and the new constraint stays. A
+self-loop route marked `loop` is among the rows the query names.
+
 ## 0.2.0~f1 — retry, timeout, defaults (lot F1 of SPEC-flow)
 
 ### Additions
@@ -69,7 +137,7 @@ retry is loaded without it, and nothing says so. This query lists the graphs
 that would lose something; going back is lossless while it returns no row
 (EXG-NREG-005):
 
-```sql rollback
+```sql
 select distinct g.name from wkf_graph g
 where g.default_retry_max_attempts is not null or g.default_timeout_ms is not null
    or exists (select 1 from wkf_node n

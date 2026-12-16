@@ -207,10 +207,15 @@ let compare_cost ~case expected observed =
           Error (Printf.sprintf "%s, section cost, component %s: expected %S, observed %S" case (component e) e o)
         in
         let is_verdict l = String.length l >= 8 && String.sub l 0 8 = "verdict:" in
+        let was_unbounded l =
+          String.starts_with ~prefix:"verdict: the declared graph costs at least" l
+        in
         if String.equal e o then go (es, os)
         else if is_verdict e && is_verdict o then
-          (* the verdict is compared only when the start is exact (§6.2) *)
-          if Filename.check_suffix e "[exact]" then fail () else go (es, os)
+          (* The verdict is compared only when the start is exact; and an
+             Unbounded verdict of c64eb51 becomes Within or Over at lot F2
+             (§6.2, third row), its figure being compared through from_start. *)
+          if Filename.check_suffix e "[exact]" && not (was_unbounded e) then fail () else go (es, os)
         else
           match (cost_figure e, cost_figure o) with
           | Some (ke, ve, "lower"), Some (ko, vo, _) when String.equal ke ko && vo >= ve -> go (es, os)

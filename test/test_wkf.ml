@@ -6,7 +6,7 @@ let registry = Handlers.registry
 let node ?(handler = "echo") ?(config = `Assoc []) ?(max_cost = 0) ?(on_failure = `Stop)
     ?failure_target ?(on_resume = `Fail) ?(start = false) ?(terminal = false) name : Wkf.Graph.node
     =
-  { name; handler; config; max_cost; on_failure; failure_target; on_resume; start; terminal; retry = None; timeout_ms = None }
+  { name; handler; config; max_cost; on_failure; failure_target; on_resume; start; terminal; retry = None; timeout_ms = None; max_visits = None }
 
 (* [routes] pairs a node with where it may go, [None] for "may end here". *)
 let graph ?(name = "g") ?(node_budget = 50) ?(routes = []) nodes edges : Wkf.Graph.t =
@@ -14,8 +14,8 @@ let graph ?(name = "g") ?(node_budget = 50) ?(routes = []) nodes edges : Wkf.Gra
     name;
     node_budget;
     nodes;
-    edges = List.map (fun (from_, to_) -> { Wkf.Graph.from_; to_ }) edges;
-    routes = List.map (fun (from_node, to_node) -> { Wkf.Graph.from_node; to_node }) routes;
+    edges = List.map (fun (from_, to_) -> { Wkf.Graph.from_; to_; loop = false }) edges;
+    routes = List.map (fun (from_node, to_node) -> { Wkf.Graph.from_node; to_node; loop = false }) routes;
     defaults = None;
   }
 
@@ -243,10 +243,10 @@ let price_check_warns_but_does_not_refuse () =
   in
   let loaded, _ = load_ok g in
   (match Wkf.Cost.check_price loaded ~price:100 with
-  | Wkf.Cost.Within { cost = 20; price = 100 } -> ()
+  | Wkf.Cost.Within { cost = 20; price = 100; _ } -> ()
   | v -> Alcotest.failf "unexpected: %s" (Wkf.Cost.string_of_verdict v));
   match Wkf.Cost.check_price loaded ~price:5 with
-  | Wkf.Cost.Over { cost = 20; price = 5 } -> ()
+  | Wkf.Cost.Over { cost = 20; price = 5; _ } -> ()
   | v -> Alcotest.failf "unexpected: %s" (Wkf.Cost.string_of_verdict v)
 
 let a_routing_node_makes_the_bound_a_lower_bound () =
@@ -266,7 +266,10 @@ let a_routing_node_makes_the_bound_a_lower_bound () =
   let loaded, _ = load_ok g in
   Alcotest.(check (list string)) "the open node is named" [ "triage" ] (Wkf.Cost.open_nodes loaded);
   match Wkf.Cost.check_price loaded ~price:30 with
-  | Wkf.Cost.Unbounded { cost = 1; price = 30; routing = [ "triage" ] } -> ()
+  (* lot F2 (SPEC-flow-realisation §6.2, §7.1): no more Unbounded; the open
+     node counts as able to go anywhere within the budget, the bound is finite
+     and above the old lower bound of 1, and the verdict names it as coarse *)
+  | Wkf.Cost.Over { cost; price = 30; coarse = [ "triage" ] } when cost > 1 -> ()
   | v -> Alcotest.failf "unexpected: %s" (Wkf.Cost.string_of_verdict v)
 
 (* ------------------------------------------------------------------ *)
@@ -971,7 +974,7 @@ let declared_routes_close_the_bound () =
   let loaded, _ = load_ok g in
   Alcotest.(check (list string)) "no open node" [] (Wkf.Cost.open_nodes loaded);
   match Wkf.Cost.check_price loaded ~price:30 with
-  | Wkf.Cost.Over { cost = 91; price = 30 } -> ()
+  | Wkf.Cost.Over { cost = 91; price = 30; _ } -> ()
   | v -> Alcotest.failf "unexpected: %s" (Wkf.Cost.string_of_verdict v)
 
 let routes_and_annotations_are_drawn () =

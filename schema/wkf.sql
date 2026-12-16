@@ -132,9 +132,12 @@ create table if not exists wkf_route (
   graph_id  int not null,
   from_node int not null,
   to_node   int,
+  -- Lot F2 of SPEC-flow: a route that comes back to its own node closes a
+  -- cycle, which only a route marked loop may do.
+  loop      boolean not null default false,
   foreign key (graph_id, from_node) references wkf_node (graph_id, id) on delete cascade,
   foreign key (graph_id, to_node)   references wkf_node (graph_id, id) on delete cascade,
-  constraint a_route_is_not_a_loop check (to_node is distinct from from_node)
+  constraint a_route_loops_only_when_declared check (loop or to_node is distinct from from_node)
 );
 
 -- One row per (node, destination), and one "may end" per node. Two indexes
@@ -201,6 +204,27 @@ do $$ begin
 exception when duplicate_object then null;
 end $$;
 
+-- Lot F2 of SPEC-flow: cycles that are declared. An edge or a route marked
+-- loop may close a cycle; the loader refuses any other (EXG-FON-018), the
+-- schema only refuses the route back to its own node that does not say so.
+-- max_visits bounds the visits of a node in one traversal; the visit that
+-- would exceed it is a failure of the node, handled by its on_failure.
+alter table wkf_edge add column if not exists loop boolean not null default false;
+alter table wkf_route add column if not exists loop boolean not null default false;
+alter table wkf_node add column if not exists max_visits int;
+alter table wkf_route drop constraint if exists a_route_is_not_a_loop;
+
+do $$ begin
+  alter table wkf_route add constraint a_route_loops_only_when_declared
+    check (loop or to_node is distinct from from_node);
+exception when duplicate_object then null;
+end $$;
+
+do $$ begin
+  alter table wkf_node add constraint max_visits_is_positive check (max_visits is null or max_visits >= 1);
+exception when duplicate_object then null;
+end $$;
+
 -- What the schema cannot say:
 --
 --   * acyclicity is not expressible as a constraint. It is checked when the
@@ -242,13 +266,18 @@ language sql stable as $$
                   'backoff', n.retry_backoff, 'max_ms', n.retry_max_ms, 'jitter', n.retry_jitter))) end
         || case when n.timeout_ms is null then '{}'::jsonb
                 else jsonb_build_object('timeout_ms', n.timeout_ms) end
+        -- lot F2, same rule
+        || case when n.max_visits is null then '{}'::jsonb
+                else jsonb_build_object('max_visits', n.max_visits) end
         order by n.id)
       from wkf_node n
       left join wkf_node t on t.id = n.failure_target
       where n.graph_id = g.id), '[]'::jsonb),
     'edges', coalesce((
       select jsonb_agg(
-        jsonb_build_object('from', a.name, 'to', b.name) order by a.id)
+        jsonb_build_object('from', a.name, 'to', b.name)
+        || case when e.loop then jsonb_build_object('loop', true) else '{}'::jsonb end
+        order by a.id)
       from wkf_edge e
       join wkf_node a on a.id = e.from_node
       join wkf_node b on b.id = e.to_node
@@ -257,6 +286,7 @@ language sql stable as $$
       select jsonb_agg(
         jsonb_build_object('from', a.name)
         || case when b.name is null then '{}'::jsonb else jsonb_build_object('to', b.name) end
+        || case when r.loop then jsonb_build_object('loop', true) else '{}'::jsonb end
         order by a.id, b.id nulls last)
       from wkf_route r
       join wkf_node a on a.id = r.from_node

@@ -10,7 +10,8 @@
     - every node's configuration has been read by that handler, so a malformed
       one is seen when the graph is posted, not in the middle of a traversal
       someone is waiting for;
-    - the graph is acyclic, and a cycle is a refusal that {e names the nodes of
+    - the graph has no cycle but those it declares (an edge or a route marked
+      [loop]), and an undeclared cycle is a refusal that {e names the nodes of
       the cycle} -- "this graph has a cycle" helps nobody fix it;
     - exactly one node starts the traversal;
     - no edge and no fallback branch leaves the graph.
@@ -30,6 +31,7 @@ type node = private {
           routes; [None] when it declares none, and then it may name any node *)
   may_end : bool;  (** a route without [to] lets it end the traversal *)
   policy : Policy.t;  (** retry and timeout, the graph's defaults applied *)
+  max_visits : int option;  (** see {!Definition.node} *)
 }
 
 type t
@@ -56,6 +58,7 @@ type error =
   | Invalid_policy of { node : string; field : string; message : string }
       (** A retry or timeout setting out of range; [node] is ["defaults"] for
           the graph's own. *)
+  | Invalid_max_visits of { node : string; value : int }
 
 type warning =
   | Unreachable_node of string
@@ -71,6 +74,10 @@ type warning =
           Legitimate when its handler always names its own successor; a dead
           end otherwise, and the traversal will say so when it gets there.
           Declaring the routes is what silences it. *)
+  | Loop_without_limit of string list
+      (** The nodes of a declared loop, one of which at least has no
+          [max_visits]: only the node budget bounds the loop, and the cost
+          bound of the graph is the budget's (see {!Cost}). *)
 
 val string_of_error : error -> string
 val string_of_warning : warning -> string
@@ -86,8 +93,8 @@ val find : t -> string -> node option
 val node_names : t -> string list
 
 val successors : t -> string -> string list
-(** The declared edge, the fallback branch and the declared routes, which is
-    what the static checks and {!Wkf.Cost} see. Routing by ["next"] from a node
+(** The declared edge, the fallback branch and the declared routes, loops
+    included, which is what the static checks and {!Wkf.Cost} see. Routing by ["next"] from a node
     that declares no route is invisible to them by construction: such a handler
     may name any node, and the node budget is what stands behind that. *)
 
@@ -95,3 +102,8 @@ val digest : t -> string
 (** The graph's digest: MD5, in hexadecimal, of its atdgen writing with every
     configuration's keys sorted. A state carries the digest of the graph it was
     written under, and {!State.check} refuses to resume it under another. *)
+
+(**/**)
+
+val loops : t -> string list list
+val components : t -> int * (string -> int)
