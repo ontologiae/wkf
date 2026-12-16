@@ -1,0 +1,59 @@
+== serialization
+{"name":"rand335","node_budget":9,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}},{"return":{"v":0,"next":3}},{"return":{"v":0}}]},"max_cost":10,"start":true,"terminal":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}},{"return":{"v":1}}]},"max_cost":10,"on_failure":"continue","on_resume":"rerun","terminal":true}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 10 [exact]
+of_node n0: 10 [exact]
+of_node n1: 10 [exact]
+steps_from n0: 1 [exact]
+steps_from n1: 1 [exact]
+verdict: most expensive path costs 10, announced price is 85 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand335";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 10",
+        style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 10", style="dashed", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-335 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "rand335" started at node "n0"
+state: {"graph":"rand335","status":"ready","node":"n0","context":{"case":"rand-335"}}
+state: {"graph":"rand335","status":"running","node":"n0","visited":1,"context":{"case":"rand-335"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand335","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-335"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]
+== scenario cut 6
+event: info traversal of graph "rand335" started at node "n0"
+state: {"graph":"rand335","status":"ready","node":"n0","context":{"case":"rand-335"}}
+state: {"graph":"rand335","status":"running","node":"n0","visited":1,"context":{"case":"rand-335"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand335","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-335"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]

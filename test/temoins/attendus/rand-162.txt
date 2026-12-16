@@ -1,0 +1,59 @@
+== serialization
+{"name":"rand162","node_budget":10,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"error":"n0 failed"},{"return":{"v":0,"next":"n0","price":7}},{"return":{"v":0}}]},"max_cost":18,"start":true,"terminal":true}]}
+== load
+== cost
+open_nodes: 
+from_start: 18 [exact]
+of_node n0: 18 [exact]
+steps_from n0: 1 [exact]
+verdict: most expensive path costs 18, which is more than the announced price of 0: at least one traversal is sold at a loss [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand162";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 18",
+        style="bold", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-162 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 18\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "rand162" started at node "n0"
+state: {"graph":"rand162","status":"ready","node":"n0","context":{"case":"rand-162"}}
+state: {"graph":"rand162","status":"running","node":"n0","visited":1,"context":{"case":"rand-162"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: n0 failed [on_failure: stop]
+event: error traversal interrupted at node "n0": n0 failed
+state: {"graph":"rand162","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"}],"visited":1,"context":{"case":"rand-162"},"reason":"n0 failed"}
+outcome: interrupted at "n0" (n0 failed) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"n0 failed"}]
+== scenario cut 3
+event: info traversal of graph "rand162" started at node "n0"
+state: {"graph":"rand162","status":"ready","node":"n0","context":{"case":"rand-162"}}
+state: {"graph":"rand162","status":"running","node":"n0","visited":1,"context":{"case":"rand-162"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: n0 failed [on_failure: stop]
+event: error traversal interrupted at node "n0": n0 failed
+state(refused): {"graph":"rand162","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"}],"visited":1,"context":{"case":"rand-162"},"reason":"n0 failed"}
+outcome: interrupted at "n0" (n0 failed) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"n0 failed"}]
+resume 1 from running
+event: info traversal of graph "rand162" resumed at node "n0", which was in flight when it was cut
+event: error node "n0" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "n0": the node was in flight when the traversal was cut
+state: {"graph":"rand162","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"rand-162"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "n0" (the node was in flight when the traversal was cut) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

@@ -1,0 +1,25 @@
+{
+  "graph": {
+    "name": "rand109",
+    "node_budget": 19,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [ { "return": { "v": 0, "next": null } } ]
+        },
+        "max_cost": 18,
+        "on_resume": "rerun",
+        "start": true,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": []
+  },
+  "cut_at": 1,
+  "price": 56,
+  "context": { "case": "rand-109" }
+}

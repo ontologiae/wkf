@@ -1,0 +1,20 @@
+; The witnesses of commit c64eb51 (SPEC-flow-realisation §8.1).
+;
+; scripted.ml and observe.ml compile at that commit as well as at every later
+; lot: the capture runs them there, in a git worktree, and the "témoins c64eb51"
+; group of test_wkf.ml runs them here and compares.
+
+(library
+ (name temoins)
+ (modules scripted observe)
+ (libraries wkf yojson lwt lwt.unix))
+
+(executable
+ (name capture)
+ (modules capture)
+ (libraries temoins))
+
+(executable
+ (name generate)
+ (modules generate)
+ (libraries yojson))

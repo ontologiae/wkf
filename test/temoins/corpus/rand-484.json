@@ -1,0 +1,111 @@
+{
+  "graph": {
+    "name": "rand484",
+    "node_budget": 11,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [
+            { "return": { "v": 0, "next": "n2", "price": 36 } },
+            { "return": { "v": 0 } }
+          ]
+        },
+        "max_cost": 18,
+        "on_failure": "divert",
+        "failure_target": "n7",
+        "on_resume": "rerun",
+        "start": true
+      },
+      {
+        "name": "n1",
+        "handler": "scripted",
+        "config": { "node": "n1", "script": [ { "error": "n1 failed" } ] },
+        "max_cost": 9
+      },
+      {
+        "name": "n2",
+        "handler": "scripted",
+        "config": {
+          "node": "n2",
+          "script": [
+            { "return": { "v": 2, "next": "n5", "price": 18 } },
+            { "error": "n2 failed" }
+          ]
+        },
+        "max_cost": 7
+      },
+      {
+        "name": "n3",
+        "handler": "scripted",
+        "config": {
+          "node": "n3",
+          "script": [
+            { "error": "n3 failed" },
+            { "return": { "v": 3 } },
+            { "return": { "v": 3, "suspend": "pause" } }
+          ]
+        },
+        "max_cost": 4,
+        "terminal": true
+      },
+      {
+        "name": "n4",
+        "handler": "scripted",
+        "config": { "node": "n4", "script": [ { "return": { "v": 4 } } ] },
+        "max_cost": 12,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n5",
+        "handler": "scripted",
+        "config": {
+          "node": "n5",
+          "script": [
+            { "error": "n5 failed" },
+            { "return": { "v": 5, "price": 13 } },
+            { "raise": "n5 raised" }
+          ]
+        },
+        "max_cost": 17,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n6",
+        "handler": "scripted",
+        "config": {
+          "node": "n6",
+          "script": [
+            { "return": { "v": 6, "next": "n7" } }, { "return": { "v": 6 } }
+          ]
+        },
+        "max_cost": 15
+      },
+      {
+        "name": "n7",
+        "handler": "scripted",
+        "config": {
+          "node": "n7",
+          "script": [
+            { "return": { "v": 7 } },
+            { "return": { "v": 7, "next": 3, "price": 16 } }
+          ]
+        },
+        "max_cost": 20,
+        "terminal": true
+      }
+    ],
+    "edges": [
+      { "from": "n0", "to": "n7" },
+      { "from": "n2", "to": "n3" },
+      { "from": "n4", "to": "n5" },
+      { "from": "n5", "to": "n7" }
+    ],
+    "routes": [ { "from": "n1", "to": "n5" }, { "from": "n1", "to": "n7" } ]
+  },
+  "cut_at": 8,
+  "price": 73,
+  "context": { "case": "rand-484" }
+}

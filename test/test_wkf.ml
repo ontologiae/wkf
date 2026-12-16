@@ -1079,6 +1079,41 @@ let steps_left_are_counted () =
 
 let case name f = Alcotest.test_case name `Quick f
 
+(* ------------------------------------------------------------------ *)
+(* The witnesses of commit c64eb51 (SPEC-flow-realisation §8.1): every    *)
+(* scenario of the corpus replayed and compared with what the engine did   *)
+(* at that commit, the admitted differences (§6.2) aside.                  *)
+
+let the_witnesses_of_c64eb51_hold () =
+  let corpus = "temoins/corpus" and expected = "temoins/attendus" in
+  let files =
+    Sys.readdir corpus |> Array.to_list |> List.filter (fun f -> Filename.check_suffix f ".json")
+    |> List.sort String.compare
+  in
+  Alcotest.(check bool) "the corpus is there" true (List.length files >= 500);
+  let read path = In_channel.with_open_bin path In_channel.input_all in
+  let failures =
+    List.filter_map
+      (fun f ->
+        let case = Temoins.Observe.case_of_file (Filename.concat corpus f) in
+        let witness = Filename.concat expected (case.id ^ ".txt") in
+        if not (Sys.file_exists witness) then Some (Printf.sprintf "%s: no witness" case.id)
+        else
+          match
+            Temoins.Observe.compare ~case:case.id ~expected:(read witness)
+              ~observed:(Temoins.Observe.observe case)
+          with
+          | Ok () -> None
+          | Error e -> Some e)
+      files
+  in
+  match failures with
+  | [] -> ()
+  | _ ->
+      Alcotest.failf "%d scenario file(s) out of %d differ from their witness; the first ones:\n%s"
+        (List.length failures) (List.length files)
+        (String.concat "\n" (List.filteri (fun i _ -> i < 5) failures))
+
 let () =
   Alcotest.run "wkf"
     [
@@ -1179,4 +1214,5 @@ let () =
       ( "drawing",
         [ case "DOT comes out" the_graph_can_be_drawn;
           case "routes, the end and annotations, escaped" routes_and_annotations_are_drawn ] );
+      ("témoins c64eb51", [ case "every scenario of the corpus behaves as it did" the_witnesses_of_c64eb51_hold ]);
     ]

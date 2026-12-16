@@ -1,0 +1,67 @@
+== serialization
+{"name":"rand44","node_budget":4,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"ghost"}},{"return":{"v":0}}]},"max_cost":8,"on_failure":"continue","on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"error":"n1 failed"},{"return":{"v":1}}]},"max_cost":7,"on_resume":"rerun"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2,"next":"ghost","price":52}},{"return":{"v":2}}]},"max_cost":15,"terminal":true}],"edges":[{"from":"n0","to":"n1"},{"from":"n1","to":"n2"}],"routes":[{"from":"n1","to":"n2"}]}
+== load
+== cost
+open_nodes: 
+from_start: 30 [exact]
+of_node n0: 30 [exact]
+of_node n1: 22 [exact]
+of_node n2: 15 [exact]
+steps_from n0: 3 [exact]
+steps_from n1: 2 [exact]
+steps_from n2: 1 [exact]
+verdict: most expensive path costs 30, announced price is 56 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand44";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 8",
+        style="dashed,bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 7", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 15", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "n2";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-044 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 8\nscripted here\na \"quoted\" line",
+        style="dashed,bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 7\nscripted here\na \"quoted\" line", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 15\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "n2";
+  
+  }
+== scenario full
+event: info traversal of graph "rand44" started at node "n0"
+state: {"graph":"rand44","status":"ready","node":"n0","context":{"case":"rand-044"}}
+state: {"graph":"rand44","status":"running","node":"n0","visited":1,"context":{"case":"rand-044"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand44","status":"ready","node":"ghost","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost"}}],"visited":1,"context":{"case":"rand-044"}}
+event: error traversal interrupted at node "ghost": no node named "ghost" in this graph
+state: {"graph":"rand44","status":"interrupted","node":"ghost","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost"}}],"visited":1,"context":{"case":"rand-044"},"reason":"no node named \"ghost\" in this graph"}
+outcome: interrupted at "ghost" (no node named "ghost" in this graph) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost"}}]
+== scenario cut 7
+event: info traversal of graph "rand44" started at node "n0"
+state: {"graph":"rand44","status":"ready","node":"n0","context":{"case":"rand-044"}}
+state: {"graph":"rand44","status":"running","node":"n0","visited":1,"context":{"case":"rand-044"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand44","status":"ready","node":"ghost","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost"}}],"visited":1,"context":{"case":"rand-044"}}
+event: error traversal interrupted at node "ghost": no node named "ghost" in this graph
+state: {"graph":"rand44","status":"interrupted","node":"ghost","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost"}}],"visited":1,"context":{"case":"rand-044"},"reason":"no node named \"ghost\" in this graph"}
+outcome: interrupted at "ghost" (no node named "ghost" in this graph) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost"}}]

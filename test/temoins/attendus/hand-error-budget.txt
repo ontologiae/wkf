@@ -1,0 +1,4 @@
+== serialization
+{"name":"g","node_budget":0,"nodes":[{"name":"a","handler":"scripted","config":{"node":"a","script":[{"return":{}}]},"start":true,"terminal":true}]}
+== load
+error: node_budget is 0; a traversal that may visit no node is not a traversal

@@ -1,0 +1,58 @@
+== serialization
+{"name":"g","node_budget":20,"nodes":[{"name":"a","handler":"scripted","config":{"node":"a","script":[{"return":{}}]},"start":true}]}
+== load
+warning: node "a" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+== cost
+open_nodes: a
+from_start: 0 [lower]
+of_node a: 0 [lower]
+steps_from a: 1 [lower]
+verdict: the declared graph costs at least 0 against an announced price of 30, and no more can be said: node "a" routes at run time, so where it goes -- and what it costs -- is written down nowhere [lower]
+== dot
+digraph G {
+  rankdir=LR;
+  label="g";
+  node [shape=box, style="rounded", ];
+  "a" [shape=doublecircle, label="a\nscripted", style="bold", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="hand-warning-no-way-out drawn";
+  node [shape=box, style="rounded", ];
+  "a" [shape=doublecircle,
+       label="a\nscripted\nscripted here\na \"quoted\" line", style="bold", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "g" started at node "a"
+state: {"graph":"g","status":"ready","node":"a","context":{"case":"hand-warning-no-way-out"}}
+state: {"graph":"g","status":"running","node":"a","visited":1,"context":{"case":"hand-warning-no-way-out"}}
+event: info node "a" (scripted) started
+event: info node "a" (scripted) returned
+event: error traversal interrupted at node "a": the node is not terminal, has no outgoing edge, and its handler named no successor
+state: {"graph":"g","status":"interrupted","node":"a","trail":[{"node":"a","handler":"scripted"}],"visited":1,"context":{"case":"hand-warning-no-way-out"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "a" (the node is not terminal, has no outgoing edge, and its handler named no successor) after a
+trail: [{"node":"a","handler":"scripted"}]
+== scenario cut 3
+event: info traversal of graph "g" started at node "a"
+state: {"graph":"g","status":"ready","node":"a","context":{"case":"hand-warning-no-way-out"}}
+state: {"graph":"g","status":"running","node":"a","visited":1,"context":{"case":"hand-warning-no-way-out"}}
+event: info node "a" (scripted) started
+event: info node "a" (scripted) returned
+event: error traversal interrupted at node "a": the node is not terminal, has no outgoing edge, and its handler named no successor
+state(refused): {"graph":"g","status":"interrupted","node":"a","trail":[{"node":"a","handler":"scripted"}],"visited":1,"context":{"case":"hand-warning-no-way-out"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "a" (the node is not terminal, has no outgoing edge, and its handler named no successor) after a
+trail: [{"node":"a","handler":"scripted"}]
+resume 1 from running
+event: info traversal of graph "g" resumed at node "a", which was in flight when it was cut
+event: error node "a" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "a": the node was in flight when the traversal was cut
+state: {"graph":"g","status":"interrupted","node":"a","trail":[{"node":"a","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"hand-warning-no-way-out"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "a" (the node was in flight when the traversal was cut) after a
+trail: [{"node":"a","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

@@ -1,0 +1,98 @@
+== serialization
+{"name":"rand151","node_budget":29,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}},{"return":{"v":0}},{"return":{"v":0,"next":"n1"}}]},"max_cost":7,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"price":57}},{"return":{"v":1,"suspend":"pause"}},{"return":{"v":1,"next":"n4"}}]},"max_cost":6,"on_resume":"rerun"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}}]},"max_cost":16,"on_resume":"rerun","terminal":true},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3}},{"return":{"v":3,"next":"n6"}},{"return":{"v":3,"price":18}}]},"max_cost":6,"on_resume":"rerun"},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"error":"n4 failed"},{"return":{"v":4}},{"return":{"v":4,"next":"ghost"}}]},"max_cost":19,"on_resume":"rerun"},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"raise":"n5 raised"}]},"max_cost":5,"on_resume":"rerun"},{"name":"n6","handler":"scripted","config":{"node":"n6","script":[{"return":{"v":6}},{"return":{"v":6,"next":"n5","price":44}}]},"max_cost":15,"on_failure":"continue","terminal":true}],"edges":[{"from":"n0","to":"n4"},{"from":"n1","to":"n3"},{"from":"n4","to":"n6"},{"from":"n5","to":"n6"}],"routes":[{"from":"n4","to":"n6"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n2": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n5": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: node "n3" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+== cost
+open_nodes: n3
+from_start: 41 [exact]
+of_node n0: 41 [exact]
+of_node n1: 12 [lower]
+of_node n2: 16 [exact]
+of_node n3: 6 [lower]
+of_node n4: 34 [exact]
+of_node n5: 20 [exact]
+of_node n6: 15 [exact]
+steps_from n0: 3 [exact]
+steps_from n1: 2 [lower]
+steps_from n2: 1 [exact]
+steps_from n3: 1 [lower]
+steps_from n4: 2 [exact]
+steps_from n5: 2 [exact]
+steps_from n6: 1 [exact]
+verdict: the declared graph costs at least 41 against an announced price of 74, and no more can be said: node "n3" routes at run time, so where it goes -- and what it costs -- is written down nowhere [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand151";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 7", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 6", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 16", ];
+  "n3" [label="n3\nscripted\nmax_cost 6", ];
+  "n4" [label="n4\nscripted\nmax_cost 19", ];
+  "n5" [label="n5\nscripted\nmax_cost 5", ];
+  "n6" [shape=box3d, label="n6\nscripted\nmax_cost 15", style="dashed", ];
+  
+  
+  "n0" -> "n4";
+  "n1" -> "n3";
+  "n4" -> "n6";
+  "n5" -> "n6";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-151 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 7\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 16\nscripted here\na \"quoted\" line", ];
+  "n3" [label="n3\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n4" [label="n4\nscripted\nmax_cost 19\nscripted here\na \"quoted\" line", ];
+  "n5" [label="n5\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line", ];
+  "n6" [shape=box3d,
+        label="n6\nscripted\nmax_cost 15\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  
+  
+  "n0" -> "n4";
+  "n1" -> "n3";
+  "n4" -> "n6";
+  "n5" -> "n6";
+  
+  }
+== scenario full
+event: info traversal of graph "rand151" started at node "n0"
+state: {"graph":"rand151","status":"ready","node":"n0","context":{"case":"rand-151"}}
+state: {"graph":"rand151","status":"running","node":"n0","visited":1,"context":{"case":"rand-151"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand151","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-151"}}
+state: {"graph":"rand151","status":"running","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-151"}}
+event: info node "n4" (scripted) started
+event: error node "n4" (scripted) failed: n4 failed [on_failure: stop]
+event: error traversal interrupted at node "n4": n4 failed
+state: {"graph":"rand151","status":"interrupted","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n4","handler":"scripted","failure":"n4 failed"}],"visited":2,"context":{"case":"rand-151"},"reason":"n4 failed"}
+outcome: interrupted at "n4" (n4 failed) after n0 -> n4
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n4","handler":"scripted","failure":"n4 failed"}]
+== scenario cut 9
+event: info traversal of graph "rand151" started at node "n0"
+state: {"graph":"rand151","status":"ready","node":"n0","context":{"case":"rand-151"}}
+state: {"graph":"rand151","status":"running","node":"n0","visited":1,"context":{"case":"rand-151"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand151","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-151"}}
+state: {"graph":"rand151","status":"running","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-151"}}
+event: info node "n4" (scripted) started
+event: error node "n4" (scripted) failed: n4 failed [on_failure: stop]
+event: error traversal interrupted at node "n4": n4 failed
+state: {"graph":"rand151","status":"interrupted","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n4","handler":"scripted","failure":"n4 failed"}],"visited":2,"context":{"case":"rand-151"},"reason":"n4 failed"}
+outcome: interrupted at "n4" (n4 failed) after n0 -> n4
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n4","handler":"scripted","failure":"n4 failed"}]

@@ -1,0 +1,108 @@
+== serialization
+{"name":"rand274","node_budget":29,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"ghost","failure":"reported"}},{"return":{"v":0,"failure":2}},{"return":{"v":0,"next":"ghost","price":11}}]},"max_cost":6,"on_failure":"divert","failure_target":"n3","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}}]},"max_cost":1,"terminal":true},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"return":{"v":2,"next":"n4","price":57}}]},"max_cost":1,"on_failure":"continue"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"price":25}},{"return":{"v":3,"price":2}}]},"max_cost":3},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4,"next":"n3"}},{"return":{"v":4,"next":"n2","price":2}},{"return":{"v":4}}]},"max_cost":5,"terminal":true}],"edges":[{"from":"n0","to":"n4"},{"from":"n2","to":"n3"},{"from":"n3","to":"n4"}],"routes":[{"from":"n3","to":"n4"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n2": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 14 [exact]
+of_node n0: 14 [exact]
+of_node n1: 1 [exact]
+of_node n2: 9 [exact]
+of_node n3: 8 [exact]
+of_node n4: 5 [exact]
+steps_from n0: 3 [exact]
+steps_from n1: 1 [exact]
+steps_from n2: 3 [exact]
+steps_from n3: 2 [exact]
+steps_from n4: 1 [exact]
+verdict: most expensive path costs 14, announced price is 76 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand274";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 6", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 1", ];
+  "n2" [label="n2\nscripted\nmax_cost 1", style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 3", ];
+  "n4" [shape=box3d, label="n4\nscripted\nmax_cost 5", ];
+  
+  
+  "n0" -> "n3" [fontsize=10, label="on failure", style="dashed", ];
+  "n0" -> "n4";
+  "n2" -> "n3";
+  "n3" -> "n4";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-274 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 1\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 1\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 3\nscripted here\na \"quoted\" line", ];
+  "n4" [shape=box3d,
+        label="n4\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n3" [fontsize=10, label="on failure", style="dashed", ];
+  "n0" -> "n4";
+  "n2" -> "n3";
+  "n3" -> "n4";
+  
+  }
+== scenario full
+event: info traversal of graph "rand274" started at node "n0"
+state: {"graph":"rand274","status":"ready","node":"n0","context":{"case":"rand-274"}}
+state: {"graph":"rand274","status":"running","node":"n0","visited":1,"context":{"case":"rand-274"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: reported [on_failure: divert]
+state: {"graph":"rand274","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"}],"visited":1,"context":{"case":"rand-274"}}
+state: {"graph":"rand274","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"}],"visited":2,"context":{"case":"rand-274"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+event: info node "n3" set the price to 25
+state: {"graph":"rand274","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"},{"node":"n3","handler":"scripted","output":{"v":3,"price":25}}],"price":25,"visited":2,"context":{"case":"rand-274"}}
+state: {"graph":"rand274","status":"running","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"},{"node":"n3","handler":"scripted","output":{"v":3,"price":25}}],"price":25,"visited":3,"context":{"case":"rand-274"}}
+event: info node "n4" (scripted) started
+event: info node "n4" (scripted) returned
+event: warning terminal node "n4" named "n3" as its successor; the traversal ends here anyway
+event: info traversal completed after 3 node(s), price 25
+state: {"graph":"rand274","status":"completed","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"},{"node":"n3","handler":"scripted","output":{"v":3,"price":25}},{"node":"n4","handler":"scripted","output":{"v":4,"next":"n3"}}],"price":25,"visited":3,"context":{"case":"rand-274"}}
+outcome: completed through n0 -> n3 -> n4, price 25
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"},{"node":"n3","handler":"scripted","output":{"v":3,"price":25}},{"node":"n4","handler":"scripted","output":{"v":4,"next":"n3"}}]
+== scenario cut 2
+event: info traversal of graph "rand274" started at node "n0"
+state: {"graph":"rand274","status":"ready","node":"n0","context":{"case":"rand-274"}}
+state(refused): {"graph":"rand274","status":"running","node":"n0","visited":1,"context":{"case":"rand-274"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []
+resume 1 from ready
+event: info traversal of graph "rand274" resumed at node "n0", which had not started
+state: {"graph":"rand274","status":"ready","node":"n0","context":{"case":"rand-274"}}
+state: {"graph":"rand274","status":"running","node":"n0","visited":1,"context":{"case":"rand-274"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: reported [on_failure: divert]
+state: {"graph":"rand274","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"}],"visited":1,"context":{"case":"rand-274"}}
+state: {"graph":"rand274","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"}],"visited":2,"context":{"case":"rand-274"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+event: info node "n3" set the price to 25
+state: {"graph":"rand274","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"},{"node":"n3","handler":"scripted","output":{"v":3,"price":25}}],"price":25,"visited":2,"context":{"case":"rand-274"}}
+state: {"graph":"rand274","status":"running","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"},{"node":"n3","handler":"scripted","output":{"v":3,"price":25}}],"price":25,"visited":3,"context":{"case":"rand-274"}}
+event: info node "n4" (scripted) started
+event: info node "n4" (scripted) returned
+event: warning terminal node "n4" named "n3" as its successor; the traversal ends here anyway
+event: info traversal completed after 3 node(s), price 25
+state: {"graph":"rand274","status":"completed","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"},{"node":"n3","handler":"scripted","output":{"v":3,"price":25}},{"node":"n4","handler":"scripted","output":{"v":4,"next":"n3"}}],"price":25,"visited":3,"context":{"case":"rand-274"}}
+outcome: completed through n0 -> n3 -> n4, price 25
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"ghost","failure":"reported"},"failure":"reported"},{"node":"n3","handler":"scripted","output":{"v":3,"price":25}},{"node":"n4","handler":"scripted","output":{"v":4,"next":"n3"}}]

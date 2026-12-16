@@ -1,0 +1,4 @@
+== serialization
+{"name":"g","node_budget":20,"nodes":[{"name":"a","handler":"scripted","start":true,"terminal":true}]}
+== load
+error: node "a": handler "scripted" refused its configuration: field "node" is required and must be a string

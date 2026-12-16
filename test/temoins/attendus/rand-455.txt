@@ -1,0 +1,117 @@
+== serialization
+{"name":"rand455","node_budget":30,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}}]},"max_cost":12,"on_resume":"rerun","start":true,"terminal":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"price":6}},{"return":{"v":1}},{"return":{"v":1,"suspend":"pause"}}]},"max_cost":14,"on_failure":"continue"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2,"next":"n6"}}]},"max_cost":3,"on_failure":"continue","terminal":true},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3}},{"return":{"v":3,"next":"n5","price":7}}]},"max_cost":3,"on_resume":"rerun"},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4,"next":"n5"}},{"return":{"v":4}}]},"max_cost":12},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"return":{"v":5}},{"return":{"v":5,"next":"ghost"}},{"return":{"v":5,"next":"n7","price":56}}]},"max_cost":17},{"name":"n6","handler":"scripted","config":{"node":"n6","script":[{"return":{"v":6}},{"return":{"v":6,"next":"n0","price":13}}]},"max_cost":14,"on_resume":"rerun"},{"name":"n7","handler":"scripted","config":{"node":"n7","script":[{"return":{"v":7,"next":"n6"}},{"return":{"v":7,"price":50,"suspend":"pause"}}]},"max_cost":19,"terminal":true}],"edges":[{"from":"n1","to":"n2"},{"from":"n3","to":"n5"},{"from":"n4","to":"n6"},{"from":"n5","to":"n7"}],"routes":[{"from":"n1","to":"n2"},{"from":"n1","to":"n4"},{"from":"n5","to":"n6"},{"from":"n5","to":"n7"},{"from":"n5"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n3": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: node "n6" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+== cost
+open_nodes: n6
+from_start: 12 [exact]
+of_node n0: 12 [exact]
+of_node n1: 40 [lower]
+of_node n2: 3 [exact]
+of_node n3: 39 [lower]
+of_node n4: 26 [lower]
+of_node n5: 36 [lower]
+of_node n6: 14 [lower]
+of_node n7: 19 [exact]
+steps_from n0: 1 [exact]
+steps_from n1: 3 [lower]
+steps_from n2: 1 [exact]
+steps_from n3: 3 [lower]
+steps_from n4: 2 [lower]
+steps_from n5: 2 [lower]
+steps_from n6: 1 [lower]
+steps_from n7: 1 [exact]
+verdict: the declared graph costs at least 12 against an announced price of 97, and no more can be said: node "n6" routes at run time, so where it goes -- and what it costs -- is written down nowhere [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand455";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 12",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 14", style="dashed", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 3", style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 3", ];
+  "n4" [label="n4\nscripted\nmax_cost 12", ];
+  "n5" [label="n5\nscripted\nmax_cost 17", ];
+  "n6" [label="n6\nscripted\nmax_cost 14", ];
+  "n7" [shape=box3d, label="n7\nscripted\nmax_cost 19", ];
+  
+  
+  "n1" -> "n2";
+  "n1" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n5";
+  "n4" -> "n6";
+  "n5" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n5" -> "n6" [fontsize=10, label="route", style="dotted", ];
+  "n5" -> "n7";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-455 drawn";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 3\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 3\nscripted here\na \"quoted\" line", ];
+  "n4" [label="n4\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  "n5" [label="n5\nscripted\nmax_cost 17\nscripted here\na \"quoted\" line", ];
+  "n6" [label="n6\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line", ];
+  "n7" [shape=box3d,
+        label="n7\nscripted\nmax_cost 19\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n1" -> "n2";
+  "n1" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n5";
+  "n4" -> "n6";
+  "n5" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n5" -> "n6" [fontsize=10, label="route", style="dotted", ];
+  "n5" -> "n7";
+  
+  }
+== scenario full
+event: info traversal of graph "rand455" started at node "n0"
+state: {"graph":"rand455","status":"ready","node":"n0","context":{"case":"rand-455"}}
+state: {"graph":"rand455","status":"running","node":"n0","visited":1,"context":{"case":"rand-455"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand455","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-455"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]
+== scenario cut 3
+event: info traversal of graph "rand455" started at node "n0"
+state: {"graph":"rand455","status":"ready","node":"n0","context":{"case":"rand-455"}}
+state: {"graph":"rand455","status":"running","node":"n0","visited":1,"context":{"case":"rand-455"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state(refused): {"graph":"rand455","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-455"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]
+resume 1 from running
+event: info traversal of graph "rand455" resumed at node "n0", which was in flight when it was cut
+event: warning node "n0" was in flight when the traversal was cut and is declared rerunnable: running it again
+state: {"graph":"rand455","status":"running","node":"n0","visited":2,"context":{"case":"rand-455"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 2 node(s), price unset
+state: {"graph":"rand455","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-455"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]

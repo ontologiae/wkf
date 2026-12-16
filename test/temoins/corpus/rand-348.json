@@ -1,0 +1,22 @@
+{
+  "graph": {
+    "name": "rand348",
+    "node_budget": 26,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": { "node": "n0", "script": [ { "return": { "v": 0 } } ] },
+        "max_cost": 7,
+        "on_resume": "rerun",
+        "start": true,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": []
+  },
+  "cut_at": 1,
+  "price": 88,
+  "context": { "case": "rand-348" }
+}

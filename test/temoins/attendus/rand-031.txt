@@ -1,0 +1,77 @@
+== serialization
+{"name":"rand31","node_budget":23,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"suspend":"pause"}},{"return":{"v":0,"price":59}}]},"max_cost":20,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}}]}},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}}]},"max_cost":14},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"error":"n3 failed"},{"return":{"v":3,"next":"ghost","suspend":"pause"}},{"return":{"v":3}}]},"max_cost":4,"on_resume":"rerun","terminal":true}],"edges":[{"from":"n2","to":"n3"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n2": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: node "n0" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+warning: node "n1" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+== cost
+open_nodes: n0
+from_start: 20 [lower]
+of_node n0: 20 [lower]
+of_node n1: 0 [lower]
+of_node n2: 18 [exact]
+of_node n3: 4 [exact]
+steps_from n0: 1 [lower]
+steps_from n1: 1 [lower]
+steps_from n2: 2 [exact]
+steps_from n3: 1 [exact]
+verdict: the declared graph costs at least 20 against an announced price of 0, and no more can be said: node "n0" routes at run time, so where it goes -- and what it costs -- is written down nowhere [lower]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand31";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 20", style="bold", ];
+  "n1" [label="n1\nscripted", ];
+  "n2" [label="n2\nscripted\nmax_cost 14", ];
+  "n3" [shape=box3d, label="n3\nscripted\nmax_cost 4", ];
+  
+  
+  "n2" -> "n3";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-031 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 20\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line", ];
+  "n3" [shape=box3d,
+        label="n3\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n2" -> "n3";
+  
+  }
+== scenario full
+event: info traversal of graph "rand31" started at node "n0"
+state: {"graph":"rand31","status":"ready","node":"n0","context":{"case":"rand-031"}}
+state: {"graph":"rand31","status":"running","node":"n0","visited":1,"context":{"case":"rand-031"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: error traversal interrupted at node "n0": the node is not terminal, has no outgoing edge, and its handler named no successor
+state: {"graph":"rand31","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"suspend":"pause"}}],"visited":1,"context":{"case":"rand-031"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "n0" (the node is not terminal, has no outgoing edge, and its handler named no successor) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"suspend":"pause"}}]
+== scenario cut 3
+event: info traversal of graph "rand31" started at node "n0"
+state: {"graph":"rand31","status":"ready","node":"n0","context":{"case":"rand-031"}}
+state: {"graph":"rand31","status":"running","node":"n0","visited":1,"context":{"case":"rand-031"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: error traversal interrupted at node "n0": the node is not terminal, has no outgoing edge, and its handler named no successor
+state(refused): {"graph":"rand31","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"suspend":"pause"}}],"visited":1,"context":{"case":"rand-031"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "n0" (the node is not terminal, has no outgoing edge, and its handler named no successor) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"suspend":"pause"}}]
+resume 1 from running
+event: info traversal of graph "rand31" resumed at node "n0", which was in flight when it was cut
+event: error node "n0" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "n0": the node was in flight when the traversal was cut
+state: {"graph":"rand31","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"rand-031"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "n0" (the node was in flight when the traversal was cut) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

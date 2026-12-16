@@ -1,0 +1,44 @@
+{
+  "graph": {
+    "name": "rand498",
+    "node_budget": 11,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [
+            { "return": { "v": 0, "next": "n1" } },
+            { "return": { "v": 0 } },
+            { "return": { "v": 0 } }
+          ]
+        },
+        "max_cost": 14,
+        "on_failure": "divert",
+        "failure_target": "n1",
+        "start": true,
+        "terminal": true
+      },
+      {
+        "name": "n1",
+        "handler": "scripted",
+        "config": {
+          "node": "n1",
+          "script": [
+            { "return": { "v": 1 } },
+            { "return": { "v": 1, "next": 3, "price": 55 } },
+            { "error": "n1 failed" }
+          ]
+        },
+        "max_cost": 9,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": []
+  },
+  "cut_at": 2,
+  "price": 41,
+  "context": { "case": "rand-498" }
+}

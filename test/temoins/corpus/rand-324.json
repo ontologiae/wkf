@@ -1,0 +1,161 @@
+{
+  "graph": {
+    "name": "rand324",
+    "node_budget": 17,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [ { "return": { "v": 0 } }, { "return": { "v": 0 } } ]
+        },
+        "max_cost": 2,
+        "on_failure": "divert",
+        "failure_target": "n6",
+        "start": true
+      },
+      {
+        "name": "n1",
+        "handler": "scripted",
+        "config": {
+          "node": "n1",
+          "script": [
+            { "error": "n1 failed" },
+            { "return": { "v": 1 } },
+            { "return": { "v": 1 } }
+          ]
+        },
+        "max_cost": 3,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n2",
+        "handler": "scripted",
+        "config": {
+          "node": "n2",
+          "script": [
+            { "return": { "v": 2, "next": 3 } },
+            { "return": { "v": 2, "failure": "reported" } },
+            { "return": { "v": 2, "price": 17 } }
+          ]
+        },
+        "max_cost": 8,
+        "on_resume": "rerun",
+        "terminal": true
+      },
+      {
+        "name": "n3",
+        "handler": "scripted",
+        "config": {
+          "node": "n3",
+          "script": [ { "return": { "v": 3, "price": 5 } } ]
+        },
+        "max_cost": 3,
+        "terminal": true
+      },
+      {
+        "name": "n4",
+        "handler": "scripted",
+        "config": {
+          "node": "n4",
+          "script": [
+            { "return": { "v": 4, "price": 3 } }, { "return": { "v": 4 } }
+          ]
+        },
+        "max_cost": 11,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n5",
+        "handler": "scripted",
+        "config": {
+          "node": "n5",
+          "script": [
+            { "return": { "v": 5, "next": "n8" } },
+            { "return": { "v": 5, "price": 25 } },
+            { "return": { "v": 5, "price": 20, "suspend": 1 } }
+          ]
+        },
+        "max_cost": 12
+      },
+      {
+        "name": "n6",
+        "handler": "scripted",
+        "config": {
+          "node": "n6",
+          "script": [
+            { "error": "n6 failed" }, { "return": { "v": 6, "next": "n9" } }
+          ]
+        },
+        "max_cost": 15,
+        "on_failure": "divert",
+        "failure_target": "n8"
+      },
+      {
+        "name": "n7",
+        "handler": "scripted",
+        "config": { "node": "n7", "script": [ { "return": { "v": 7 } } ] },
+        "max_cost": 19
+      },
+      {
+        "name": "n8",
+        "handler": "scripted",
+        "config": {
+          "node": "n8",
+          "script": [
+            { "return": { "v": 8 } },
+            { "error": "n8 failed" },
+            { "return": { "v": 8, "next": "n9" } }
+          ]
+        },
+        "max_cost": 3,
+        "on_failure": "continue",
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n9",
+        "handler": "scripted",
+        "config": {
+          "node": "n9",
+          "script": [
+            { "return": { "v": 9, "next": "ghost" } },
+            { "return": { "v": 9, "next": null } }
+          ]
+        },
+        "max_cost": 16,
+        "on_failure": "continue"
+      },
+      {
+        "name": "n10",
+        "handler": "scripted",
+        "config": {
+          "node": "n10",
+          "script": [
+            { "return": { "v": 10, "next": "n2", "suspend": "pause" } },
+            { "return": { "v": 10 } },
+            { "return": { "v": 10 } }
+          ]
+        },
+        "max_cost": 10,
+        "on_failure": "continue",
+        "terminal": true
+      }
+    ],
+    "edges": [
+      { "from": "n5", "to": "n8" },
+      { "from": "n6", "to": "n8" },
+      { "from": "n8", "to": "n10" },
+      { "from": "n9", "to": "n10" }
+    ],
+    "routes": [
+      { "from": "n5", "to": "n8" },
+      { "from": "n6", "to": "n7" },
+      { "from": "n8", "to": "n9" },
+      { "from": "n9", "to": "n10" }
+    ]
+  },
+  "cut_at": 11,
+  "price": 74,
+  "context": { "case": "rand-324" }
+}

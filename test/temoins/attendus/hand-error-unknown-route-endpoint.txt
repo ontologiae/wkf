@@ -1,0 +1,4 @@
+== serialization
+{"name":"g","node_budget":20,"nodes":[{"name":"a","handler":"scripted","config":{"node":"a","script":[{"return":{}}]},"start":true}],"routes":[{"from":"a","to":"ghost"}]}
+== load
+error: route "a" -> "ghost": there is no node named "ghost"

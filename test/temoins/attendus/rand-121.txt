@@ -1,0 +1,87 @@
+== serialization
+{"name":"rand121","node_budget":15,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"error":"n0 failed"}]},"max_cost":5,"on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"raise":"n1 raised"}]},"max_cost":12},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"return":{"v":2}},{"return":{"v":2,"next":"n4"}}]},"on_resume":"rerun"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"next":"n4","price":5,"suspend":1}}]},"max_cost":4},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4}},{"return":{"v":4,"next":null,"price":22}},{"return":{"v":4}}]},"max_cost":8,"terminal":true}],"edges":[{"from":"n0","to":"n3"},{"from":"n1","to":"n4"},{"from":"n2","to":"n3"}],"routes":[{"from":"n0","to":"n2"},{"from":"n0","to":"n3"},{"from":"n0","to":"n4"},{"from":"n3","to":"n4"},{"from":"n3"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 17 [exact]
+of_node n0: 17 [exact]
+of_node n1: 20 [exact]
+of_node n2: 12 [exact]
+of_node n3: 12 [exact]
+of_node n4: 8 [exact]
+steps_from n0: 4 [exact]
+steps_from n1: 2 [exact]
+steps_from n2: 3 [exact]
+steps_from n3: 2 [exact]
+steps_from n4: 1 [exact]
+verdict: most expensive path costs 17, announced price is 27 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand121";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 5", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 12", ];
+  "n2" [label="n2\nscripted", ];
+  "n3" [label="n3\nscripted\nmax_cost 4", ];
+  "n4" [shape=box3d, label="n4\nscripted\nmax_cost 8", ];
+  
+  
+  "n0" -> "n2" [fontsize=10, label="route", style="dotted", ];
+  "n0" -> "n3";
+  "n0" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n4";
+  "n2" -> "n3";
+  "n3" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-121 drawn";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nscripted here\na \"quoted\" line", ];
+  "n3" [label="n3\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line", ];
+  "n4" [shape=box3d,
+        label="n4\nscripted\nmax_cost 8\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n2" [fontsize=10, label="route", style="dotted", ];
+  "n0" -> "n3";
+  "n0" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n4";
+  "n2" -> "n3";
+  "n3" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand121" started at node "n0"
+state: {"graph":"rand121","status":"ready","node":"n0","context":{"case":"rand-121"}}
+state: {"graph":"rand121","status":"running","node":"n0","visited":1,"context":{"case":"rand-121"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: n0 failed [on_failure: stop]
+event: error traversal interrupted at node "n0": n0 failed
+state: {"graph":"rand121","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"}],"visited":1,"context":{"case":"rand-121"},"reason":"n0 failed"}
+outcome: interrupted at "n0" (n0 failed) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"n0 failed"}]
+== scenario cut 12
+event: info traversal of graph "rand121" started at node "n0"
+state: {"graph":"rand121","status":"ready","node":"n0","context":{"case":"rand-121"}}
+state: {"graph":"rand121","status":"running","node":"n0","visited":1,"context":{"case":"rand-121"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: n0 failed [on_failure: stop]
+event: error traversal interrupted at node "n0": n0 failed
+state: {"graph":"rand121","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"}],"visited":1,"context":{"case":"rand-121"},"reason":"n0 failed"}
+outcome: interrupted at "n0" (n0 failed) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"n0 failed"}]

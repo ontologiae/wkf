@@ -1,0 +1,51 @@
+{
+  "graph": {
+    "name": "rand90",
+    "node_budget": 8,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [ { "return": { "v": 0, "next": "n0", "price": 55 } } ]
+        },
+        "max_cost": 20,
+        "on_resume": "rerun",
+        "start": true
+      },
+      {
+        "name": "n1",
+        "handler": "scripted",
+        "config": {
+          "node": "n1",
+          "script": [
+            { "raise": "n1 raised" },
+            { "error": "n1 failed" },
+            { "return": { "v": 1, "price": 55, "suspend": "pause" } }
+          ]
+        },
+        "max_cost": 15
+      },
+      {
+        "name": "n2",
+        "handler": "scripted",
+        "config": {
+          "node": "n2",
+          "script": [
+            { "return": { "v": 2, "price": 7, "failure": "reported" } },
+            { "return": { "v": 2 } },
+            { "return": { "v": 2 } }
+          ]
+        },
+        "max_cost": 9,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": [ { "from": "n1", "to": "n2" }, { "from": "n1" } ]
+  },
+  "cut_at": 5,
+  "price": 98,
+  "context": { "case": "rand-090" }
+}

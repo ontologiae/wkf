@@ -1,0 +1,101 @@
+== serialization
+{"name":"one_turn","node_budget":20,"nodes":[{"name":"triage","handler":"triage","config":{"node":"triage","script":[{"return":{"next":"study","price":30,"asked_characters":52}}]},"max_cost":1,"start":true},{"name":"study","handler":"work","config":{"node":"study","script":[{"return":{"wrote":"the long answer"}}]},"max_cost":25},{"name":"note","handler":"work","config":{"node":"note","script":[{"return":{"wrote":"the short answer"}}]},"max_cost":8},{"name":"polish","handler":"work","config":{"node":"polish","script":[{"error":"the polish failed"}]},"max_cost":4,"on_failure":"continue"},{"name":"done","handler":"work","config":{"node":"done","script":[{"return":{"read":"study"}}]},"terminal":true}],"edges":[{"from":"study","to":"polish"},{"from":"note","to":"polish"},{"from":"polish","to":"done"}],"routes":[{"from":"triage","to":"study"},{"from":"triage","to":"note"}]}
+== load
+== cost
+open_nodes: 
+from_start: 30 [exact]
+of_node done: 0 [exact]
+of_node note: 12 [exact]
+of_node polish: 4 [exact]
+of_node study: 29 [exact]
+of_node triage: 30 [exact]
+steps_from triage: 4 [exact]
+steps_from study: 3 [exact]
+steps_from note: 3 [exact]
+steps_from polish: 2 [exact]
+steps_from done: 1 [exact]
+verdict: most expensive path costs 30, announced price is 30 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="one_turn";
+  node [shape=box, style="rounded", ];
+  "done" [shape=box3d, label="done\nwork", ];
+  "note" [label="note\nwork\nmax_cost 8", ];
+  "polish" [label="polish\nwork\nmax_cost 4", style="dashed", ];
+  "study" [label="study\nwork\nmax_cost 25", ];
+  "triage" [shape=doublecircle, label="triage\ntriage\nmax_cost 1",
+            style="bold", ];
+  
+  
+  "note" -> "polish";
+  "polish" -> "done";
+  "study" -> "polish";
+  "triage" -> "note" [fontsize=10, label="route", style="dotted", ];
+  "triage" -> "study" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="hand-example-demo drawn";
+  node [shape=box, style="rounded", ];
+  "done" [shape=box3d, label="done\nwork\nwork here\na \"quoted\" line", ];
+  "note" [label="note\nwork\nmax_cost 8\nwork here\na \"quoted\" line", ];
+  "polish" [label="polish\nwork\nmax_cost 4\nwork here\na \"quoted\" line",
+            style="dashed", ];
+  "study" [label="study\nwork\nmax_cost 25\nwork here\na \"quoted\" line", ];
+  "triage" [shape=doublecircle,
+            label="triage\ntriage\nmax_cost 1\ntriage here\na \"quoted\" line",
+            style="bold", ];
+  
+  
+  "note" -> "polish";
+  "polish" -> "done";
+  "study" -> "polish";
+  "triage" -> "note" [fontsize=10, label="route", style="dotted", ];
+  "triage" -> "study" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== scenario full
+event: info traversal of graph "one_turn" started at node "triage"
+state: {"graph":"one_turn","status":"ready","node":"triage","context":{"case":"hand-example-demo"}}
+state: {"graph":"one_turn","status":"running","node":"triage","visited":1,"context":{"case":"hand-example-demo"}}
+event: info node "triage" (triage) started
+event: info node "triage" (triage) returned
+event: info node "triage" set the price to 30
+state: {"graph":"one_turn","status":"ready","node":"study","trail":[{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}}],"price":30,"visited":1,"context":{"case":"hand-example-demo"}}
+state: {"graph":"one_turn","status":"running","node":"study","trail":[{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}}],"price":30,"visited":2,"context":{"case":"hand-example-demo"}}
+event: info node "study" (work) started
+event: info node "study" (work) returned
+state: {"graph":"one_turn","status":"ready","node":"polish","trail":[{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}},{"node":"study","handler":"work","output":{"wrote":"the long answer"}}],"price":30,"visited":2,"context":{"case":"hand-example-demo"}}
+state: {"graph":"one_turn","status":"running","node":"polish","trail":[{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}},{"node":"study","handler":"work","output":{"wrote":"the long answer"}}],"price":30,"visited":3,"context":{"case":"hand-example-demo"}}
+event: info node "polish" (work) started
+event: error node "polish" (work) failed: the polish failed [on_failure: continue]
+state: {"graph":"one_turn","status":"ready","node":"done","trail":[{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}},{"node":"study","handler":"work","output":{"wrote":"the long answer"}},{"node":"polish","handler":"work","failure":"the polish failed"}],"price":30,"visited":3,"context":{"case":"hand-example-demo"}}
+state: {"graph":"one_turn","status":"running","node":"done","trail":[{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}},{"node":"study","handler":"work","output":{"wrote":"the long answer"}},{"node":"polish","handler":"work","failure":"the polish failed"}],"price":30,"visited":4,"context":{"case":"hand-example-demo"}}
+event: info node "done" (work) started
+event: info node "done" (work) returned
+event: info traversal completed after 4 node(s), price 30
+state: {"graph":"one_turn","status":"completed","node":"done","trail":[{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}},{"node":"study","handler":"work","output":{"wrote":"the long answer"}},{"node":"polish","handler":"work","failure":"the polish failed"},{"node":"done","handler":"work","output":{"read":"study"}}],"price":30,"visited":4,"context":{"case":"hand-example-demo"}}
+outcome: completed through triage -> study -> polish -> done, price 30
+trail: [{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}},{"node":"study","handler":"work","output":{"wrote":"the long answer"}},{"node":"polish","handler":"work","failure":"the polish failed"},{"node":"done","handler":"work","output":{"read":"study"}}]
+== scenario cut 3
+event: info traversal of graph "one_turn" started at node "triage"
+state: {"graph":"one_turn","status":"ready","node":"triage","context":{"case":"hand-example-demo"}}
+state: {"graph":"one_turn","status":"running","node":"triage","visited":1,"context":{"case":"hand-example-demo"}}
+event: info node "triage" (triage) started
+event: info node "triage" (triage) returned
+event: info node "triage" set the price to 30
+state(refused): {"graph":"one_turn","status":"ready","node":"study","trail":[{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}}],"price":30,"visited":1,"context":{"case":"hand-example-demo"}}
+event: error the checkpoint at node "study" was refused: the service was cut
+event: error traversal interrupted at node "study": checkpoint refused: the service was cut
+outcome: interrupted at "study" (checkpoint refused: the service was cut) after triage
+trail: [{"node":"triage","handler":"triage","output":{"next":"study","price":30,"asked_characters":52}}]
+resume 1 from running
+event: info traversal of graph "one_turn" resumed at node "triage", which was in flight when it was cut
+event: error node "triage" (triage) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "triage": the node was in flight when the traversal was cut
+state: {"graph":"one_turn","status":"interrupted","node":"triage","trail":[{"node":"triage","handler":"triage","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"hand-example-demo"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "triage" (the node was in flight when the traversal was cut) after triage
+trail: [{"node":"triage","handler":"triage","failure":"the node was in flight when the traversal was cut"}]

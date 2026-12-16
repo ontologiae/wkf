@@ -1,0 +1,149 @@
+== serialization
+{"name":"rand395","node_budget":18,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}}]},"max_cost":2,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"suspend":"pause"}}]},"max_cost":6,"on_failure":"divert","failure_target":"n4"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"error":"n2 failed"}]},"max_cost":9,"on_resume":"rerun"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"price":58}},{"return":{"v":3}}]},"max_cost":15,"on_failure":"divert","failure_target":"n4","on_resume":"rerun"},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4}},{"error":"n4 failed"}]},"max_cost":4,"on_failure":"continue"},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"return":{"v":5,"next":"n6","price":32}},{"return":{"v":5,"next":"n6","price":4}},{"return":{"v":5}}]},"max_cost":10,"on_failure":"divert","failure_target":"n6","on_resume":"rerun"},{"name":"n6","handler":"scripted","config":{"node":"n6","script":[{"return":{"v":6,"price":38}}]},"max_cost":14,"on_failure":"continue","terminal":true}],"edges":[{"from":"n0","to":"n2"},{"from":"n1","to":"n5"},{"from":"n2","to":"n3"},{"from":"n3","to":"n5"},{"from":"n4","to":"n6"},{"from":"n5","to":"n6"}],"routes":[{"from":"n3","to":"n5"},{"from":"n3","to":"n6"},{"from":"n5","to":"n6"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 50 [exact]
+of_node n0: 50 [exact]
+of_node n1: 30 [exact]
+of_node n2: 48 [exact]
+of_node n3: 39 [exact]
+of_node n4: 18 [exact]
+of_node n5: 24 [exact]
+of_node n6: 14 [exact]
+steps_from n0: 5 [exact]
+steps_from n1: 3 [exact]
+steps_from n2: 4 [exact]
+steps_from n3: 3 [exact]
+steps_from n4: 2 [exact]
+steps_from n5: 2 [exact]
+steps_from n6: 1 [exact]
+verdict: most expensive path costs 50, announced price is 94 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand395";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 2", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 6", ];
+  "n2" [label="n2\nscripted\nmax_cost 9", ];
+  "n3" [label="n3\nscripted\nmax_cost 15", ];
+  "n4" [label="n4\nscripted\nmax_cost 4", style="dashed", ];
+  "n5" [label="n5\nscripted\nmax_cost 10", ];
+  "n6" [shape=box3d, label="n6\nscripted\nmax_cost 14", style="dashed", ];
+  
+  
+  "n0" -> "n2";
+  "n1" -> "n4" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n5";
+  "n2" -> "n3";
+  "n3" -> "n4" [fontsize=10, label="on failure", style="dashed", ];
+  "n3" -> "n5";
+  "n3" -> "n6" [fontsize=10, label="route", style="dotted", ];
+  "n4" -> "n6";
+  "n5" -> "n6";
+  "n5" -> "n6" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-395 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 9\nscripted here\na \"quoted\" line", ];
+  "n3" [label="n3\nscripted\nmax_cost 15\nscripted here\na \"quoted\" line", ];
+  "n4" [label="n4\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n5" [label="n5\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line", ];
+  "n6" [shape=box3d,
+        label="n6\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  
+  
+  "n0" -> "n2";
+  "n1" -> "n4" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n5";
+  "n2" -> "n3";
+  "n3" -> "n4" [fontsize=10, label="on failure", style="dashed", ];
+  "n3" -> "n5";
+  "n3" -> "n6" [fontsize=10, label="route", style="dotted", ];
+  "n4" -> "n6";
+  "n5" -> "n6";
+  "n5" -> "n6" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand395" started at node "n0"
+state: {"graph":"rand395","status":"ready","node":"n0","context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n0","visited":1,"context":{"case":"rand-395"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand395","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-395"}}
+event: info node "n2" (scripted) started
+event: info node "n2" (scripted) returned
+state: {"graph":"rand395","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}}],"visited":2,"context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}}],"visited":3,"context":{"case":"rand-395"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+event: info node "n3" set the price to 58
+state: {"graph":"rand395","status":"ready","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}}],"price":58,"visited":3,"context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}}],"price":58,"visited":4,"context":{"case":"rand-395"}}
+event: info node "n5" (scripted) started
+event: info node "n5" (scripted) returned
+event: info node "n5" lowered the price from 58 to 32
+state: {"graph":"rand395","status":"ready","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}},{"node":"n5","handler":"scripted","output":{"v":5,"next":"n6","price":32}}],"price":32,"visited":4,"context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}},{"node":"n5","handler":"scripted","output":{"v":5,"next":"n6","price":32}}],"price":32,"visited":5,"context":{"case":"rand-395"}}
+event: info node "n6" (scripted) started
+event: info node "n6" (scripted) returned
+event: warning node "n6" asked for a price of 38, which is above the 32 already announced; keeping 32
+event: info traversal completed after 5 node(s), price 32
+state: {"graph":"rand395","status":"completed","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}},{"node":"n5","handler":"scripted","output":{"v":5,"next":"n6","price":32}},{"node":"n6","handler":"scripted","output":{"v":6,"price":38}}],"price":32,"visited":5,"context":{"case":"rand-395"}}
+outcome: completed through n0 -> n2 -> n3 -> n5 -> n6, price 32
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}},{"node":"n5","handler":"scripted","output":{"v":5,"next":"n6","price":32}},{"node":"n6","handler":"scripted","output":{"v":6,"price":38}}]
+== scenario cut 7
+event: info traversal of graph "rand395" started at node "n0"
+state: {"graph":"rand395","status":"ready","node":"n0","context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n0","visited":1,"context":{"case":"rand-395"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand395","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-395"}}
+event: info node "n2" (scripted) started
+event: info node "n2" (scripted) returned
+state: {"graph":"rand395","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}}],"visited":2,"context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}}],"visited":3,"context":{"case":"rand-395"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+event: info node "n3" set the price to 58
+state(refused): {"graph":"rand395","status":"ready","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}}],"price":58,"visited":3,"context":{"case":"rand-395"}}
+event: error the checkpoint at node "n5" was refused: the service was cut
+event: error traversal interrupted at node "n5": checkpoint refused: the service was cut
+outcome: interrupted at "n5" (checkpoint refused: the service was cut) after n0 -> n2 -> n3
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}}]
+resume 1 from running
+event: info traversal of graph "rand395" resumed at node "n3", which was in flight when it was cut
+event: warning node "n3" was in flight when the traversal was cut and is declared rerunnable: running it again
+state: {"graph":"rand395","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}}],"visited":4,"context":{"case":"rand-395"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+event: info node "n3" set the price to 58
+state: {"graph":"rand395","status":"ready","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}}],"price":58,"visited":4,"context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}}],"price":58,"visited":5,"context":{"case":"rand-395"}}
+event: info node "n5" (scripted) started
+event: info node "n5" (scripted) returned
+event: info node "n5" lowered the price from 58 to 32
+state: {"graph":"rand395","status":"ready","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}},{"node":"n5","handler":"scripted","output":{"v":5,"next":"n6","price":32}}],"price":32,"visited":5,"context":{"case":"rand-395"}}
+state: {"graph":"rand395","status":"running","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}},{"node":"n5","handler":"scripted","output":{"v":5,"next":"n6","price":32}}],"price":32,"visited":6,"context":{"case":"rand-395"}}
+event: info node "n6" (scripted) started
+event: info node "n6" (scripted) returned
+event: warning node "n6" asked for a price of 38, which is above the 32 already announced; keeping 32
+event: info traversal completed after 6 node(s), price 32
+state: {"graph":"rand395","status":"completed","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}},{"node":"n5","handler":"scripted","output":{"v":5,"next":"n6","price":32}},{"node":"n6","handler":"scripted","output":{"v":6,"price":38}}],"price":32,"visited":6,"context":{"case":"rand-395"}}
+outcome: completed through n0 -> n2 -> n3 -> n5 -> n6, price 32
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3,"price":58}},{"node":"n5","handler":"scripted","output":{"v":5,"next":"n6","price":32}},{"node":"n6","handler":"scripted","output":{"v":6,"price":38}}]

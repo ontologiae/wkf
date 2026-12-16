@@ -1,0 +1,26 @@
+{
+  "graph": {
+    "name": "g",
+    "node_budget": 20,
+    "nodes": [
+      {
+        "name": "a",
+        "handler": "scripted",
+        "config": { "node": "a", "script": [ { "return": {} } ] },
+        "start": true,
+        "terminal": true
+      },
+      {
+        "name": "b",
+        "handler": "scripted",
+        "config": { "node": "b", "script": [ { "return": {} } ] },
+        "terminal": true
+      }
+    ],
+    "edges": [ { "from": "a", "to": "b" } ],
+    "routes": []
+  },
+  "cut_at": 3,
+  "price": 30,
+  "context": { "case": "hand-warning-terminal-with-edge" }
+}

@@ -1,0 +1,25 @@
+{
+  "graph": {
+    "name": "rand154",
+    "node_budget": 16,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [ { "error": "n0 failed" }, { "error": "n0 failed" } ]
+        },
+        "max_cost": 14,
+        "on_failure": "continue",
+        "start": true,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": []
+  },
+  "cut_at": 1,
+  "price": 44,
+  "context": { "case": "rand-154" }
+}

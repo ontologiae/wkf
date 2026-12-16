@@ -1,0 +1,66 @@
+== serialization
+{"name":"g","node_budget":20,"nodes":[{"name":"a","handler":"scripted","config":{"node":"a","script":[{"return":{}}]},"start":true,"terminal":true},{"name":"b","handler":"scripted","config":{"node":"b","script":[{"return":{}}]},"terminal":true}],"edges":[{"from":"a","to":"b"}]}
+== load
+warning: node "a" is terminal and has an outgoing edge, which will never be followed
+== cost
+open_nodes: 
+from_start: 0 [exact]
+of_node a: 0 [exact]
+of_node b: 0 [exact]
+steps_from a: 2 [exact]
+steps_from b: 1 [exact]
+verdict: most expensive path costs 0, announced price is 30 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="g";
+  node [shape=box, style="rounded", ];
+  "a" [shape=box3d, shape=doublecircle, label="a\nscripted", style="bold", ];
+  "b" [shape=box3d, label="b\nscripted", ];
+  
+  
+  "a" -> "b";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="hand-warning-terminal-with-edge drawn";
+  node [shape=box, style="rounded", ];
+  "a" [shape=box3d, shape=doublecircle,
+       label="a\nscripted\nscripted here\na \"quoted\" line", style="bold", ];
+  "b" [shape=box3d, label="b\nscripted\nscripted here\na \"quoted\" line", ];
+  
+  
+  "a" -> "b";
+  
+  }
+== scenario full
+event: info traversal of graph "g" started at node "a"
+state: {"graph":"g","status":"ready","node":"a","context":{"case":"hand-warning-terminal-with-edge"}}
+state: {"graph":"g","status":"running","node":"a","visited":1,"context":{"case":"hand-warning-terminal-with-edge"}}
+event: info node "a" (scripted) started
+event: info node "a" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"g","status":"completed","node":"a","trail":[{"node":"a","handler":"scripted"}],"visited":1,"context":{"case":"hand-warning-terminal-with-edge"}}
+outcome: completed through a, price unset
+trail: [{"node":"a","handler":"scripted"}]
+== scenario cut 3
+event: info traversal of graph "g" started at node "a"
+state: {"graph":"g","status":"ready","node":"a","context":{"case":"hand-warning-terminal-with-edge"}}
+state: {"graph":"g","status":"running","node":"a","visited":1,"context":{"case":"hand-warning-terminal-with-edge"}}
+event: info node "a" (scripted) started
+event: info node "a" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state(refused): {"graph":"g","status":"completed","node":"a","trail":[{"node":"a","handler":"scripted"}],"visited":1,"context":{"case":"hand-warning-terminal-with-edge"}}
+event: error the checkpoint at node "a" was refused: the service was cut
+event: error traversal interrupted at node "a": checkpoint refused: the service was cut
+outcome: interrupted at "a" (checkpoint refused: the service was cut) after a
+trail: [{"node":"a","handler":"scripted"}]
+resume 1 from running
+event: info traversal of graph "g" resumed at node "a", which was in flight when it was cut
+event: error node "a" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "a": the node was in flight when the traversal was cut
+state: {"graph":"g","status":"interrupted","node":"a","trail":[{"node":"a","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"hand-warning-terminal-with-edge"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "a" (the node was in flight when the traversal was cut) after a
+trail: [{"node":"a","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

@@ -1,0 +1,100 @@
+== serialization
+{"name":"rand410","node_budget":1,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"n1"}},{"raise":"n0 raised"}]},"max_cost":3,"on_failure":"divert","failure_target":"n4","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"next":"n5","suspend":"pause"}},{"return":{"v":1}},{"return":{"v":1,"price":31}}]},"max_cost":2,"on_failure":"divert","failure_target":"n5","terminal":true},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2,"next":"n5","price":22,"failure":"reported"}}]},"max_cost":18},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"next":"n5"}},{"return":{"v":3,"next":null}}]},"max_cost":8,"on_failure":"continue","on_resume":"rerun","terminal":true},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4}},{"return":{"v":4}},{"return":{"v":4}}]},"max_cost":4,"on_failure":"continue"},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"return":{"v":5}}]},"max_cost":17,"terminal":true}],"edges":[{"from":"n0","to":"n1"},{"from":"n2","to":"n4"},{"from":"n4","to":"n5"}]}
+== load
+warning: nothing points at node "n2": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n3": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 24 [free]
+of_node n0: 24 [free]
+of_node n1: 19 [free]
+of_node n2: 39 [free]
+of_node n3: 8 [exact]
+of_node n4: 21 [free]
+of_node n5: 17 [exact]
+steps_from n0: 3 [free]
+steps_from n1: 2 [free]
+steps_from n2: 3 [free]
+steps_from n3: 1 [exact]
+steps_from n4: 2 [free]
+steps_from n5: 1 [exact]
+verdict: most expensive path costs 24, announced price is 31 [free]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand410";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 3", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 2", ];
+  "n2" [label="n2\nscripted\nmax_cost 18", ];
+  "n3" [shape=box3d, label="n3\nscripted\nmax_cost 8", style="dashed", ];
+  "n4" [label="n4\nscripted\nmax_cost 4", style="dashed", ];
+  "n5" [shape=box3d, label="n5\nscripted\nmax_cost 17", ];
+  
+  
+  "n0" -> "n1";
+  "n0" -> "n4" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n5" [fontsize=10, label="on failure", style="dashed", ];
+  "n2" -> "n4";
+  "n4" -> "n5";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-410 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 3\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 18\nscripted here\na \"quoted\" line", ];
+  "n3" [shape=box3d,
+        label="n3\nscripted\nmax_cost 8\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n4" [label="n4\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n5" [shape=box3d,
+        label="n5\nscripted\nmax_cost 17\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  "n0" -> "n4" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n5" [fontsize=10, label="on failure", style="dashed", ];
+  "n2" -> "n4";
+  "n4" -> "n5";
+  
+  }
+== scenario full
+event: info traversal of graph "rand410" started at node "n0"
+state: {"graph":"rand410","status":"ready","node":"n0","context":{"case":"rand-410"}}
+state: {"graph":"rand410","status":"running","node":"n0","visited":1,"context":{"case":"rand-410"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand410","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}],"visited":1,"context":{"case":"rand-410"}}
+event: error node budget of 1 reached before visiting "n1"
+event: error traversal interrupted at node "n1": node budget of 1 exhausted
+state: {"graph":"rand410","status":"interrupted","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}],"visited":1,"context":{"case":"rand-410"},"reason":"node budget of 1 exhausted"}
+outcome: interrupted at "n1" (node budget of 1 exhausted) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}]
+== scenario cut 3
+event: info traversal of graph "rand410" started at node "n0"
+state: {"graph":"rand410","status":"ready","node":"n0","context":{"case":"rand-410"}}
+state: {"graph":"rand410","status":"running","node":"n0","visited":1,"context":{"case":"rand-410"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state(refused): {"graph":"rand410","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}],"visited":1,"context":{"case":"rand-410"}}
+event: error the checkpoint at node "n1" was refused: the service was cut
+event: error traversal interrupted at node "n1": checkpoint refused: the service was cut
+outcome: interrupted at "n1" (checkpoint refused: the service was cut) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}]
+resume 1 from running
+event: info traversal of graph "rand410" resumed at node "n0", which was in flight when it was cut
+event: error node "n0" (scripted) failed: the node was in flight when the traversal was cut [on_failure: divert]
+state: {"graph":"rand410","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"rand-410"}}
+event: error node budget of 1 reached before visiting "n4"
+event: error traversal interrupted at node "n4": node budget of 1 exhausted
+state: {"graph":"rand410","status":"interrupted","node":"n4","trail":[{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"rand-410"},"reason":"node budget of 1 exhausted"}
+outcome: interrupted at "n4" (node budget of 1 exhausted) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

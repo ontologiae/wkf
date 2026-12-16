@@ -1,0 +1,60 @@
+== serialization
+{"name":"rand350","node_budget":30,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}}]},"max_cost":15,"on_resume":"rerun","start":true,"terminal":true}]}
+== load
+== cost
+open_nodes: 
+from_start: 15 [exact]
+of_node n0: 15 [exact]
+steps_from n0: 1 [exact]
+verdict: most expensive path costs 15, which is more than the announced price of 8: at least one traversal is sold at a loss [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand350";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 15",
+        style="bold", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-350 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 15\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "rand350" started at node "n0"
+state: {"graph":"rand350","status":"ready","node":"n0","context":{"case":"rand-350"}}
+state: {"graph":"rand350","status":"running","node":"n0","visited":1,"context":{"case":"rand-350"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand350","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-350"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]
+== scenario cut 2
+event: info traversal of graph "rand350" started at node "n0"
+state: {"graph":"rand350","status":"ready","node":"n0","context":{"case":"rand-350"}}
+state(refused): {"graph":"rand350","status":"running","node":"n0","visited":1,"context":{"case":"rand-350"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []
+resume 1 from ready
+event: info traversal of graph "rand350" resumed at node "n0", which had not started
+state: {"graph":"rand350","status":"ready","node":"n0","context":{"case":"rand-350"}}
+state: {"graph":"rand350","status":"running","node":"n0","visited":1,"context":{"case":"rand-350"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand350","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-350"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]

@@ -1,0 +1,75 @@
+== serialization
+{"name":"rand174","node_budget":15,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}},{"return":{"v":0,"next":"n1"}}]},"max_cost":6,"on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}}]},"max_cost":14,"on_failure":"continue","on_resume":"rerun","terminal":true}],"edges":[{"from":"n0","to":"n1"}]}
+== load
+== cost
+open_nodes: 
+from_start: 20 [exact]
+of_node n0: 20 [exact]
+of_node n1: 14 [exact]
+steps_from n0: 2 [exact]
+steps_from n1: 1 [exact]
+verdict: most expensive path costs 20, announced price is 96 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand174";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 6", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 14", style="dashed", ];
+  
+  
+  "n0" -> "n1";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-174 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  
+  
+  "n0" -> "n1";
+  
+  }
+== scenario full
+event: info traversal of graph "rand174" started at node "n0"
+state: {"graph":"rand174","status":"ready","node":"n0","context":{"case":"rand-174"}}
+state: {"graph":"rand174","status":"running","node":"n0","visited":1,"context":{"case":"rand-174"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand174","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-174"}}
+state: {"graph":"rand174","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-174"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+event: info traversal completed after 2 node(s), price unset
+state: {"graph":"rand174","status":"completed","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","output":{"v":1}}],"visited":2,"context":{"case":"rand-174"}}
+outcome: completed through n0 -> n1, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","output":{"v":1}}]
+== scenario cut 2
+event: info traversal of graph "rand174" started at node "n0"
+state: {"graph":"rand174","status":"ready","node":"n0","context":{"case":"rand-174"}}
+state(refused): {"graph":"rand174","status":"running","node":"n0","visited":1,"context":{"case":"rand-174"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []
+resume 1 from ready
+event: info traversal of graph "rand174" resumed at node "n0", which had not started
+state: {"graph":"rand174","status":"ready","node":"n0","context":{"case":"rand-174"}}
+state: {"graph":"rand174","status":"running","node":"n0","visited":1,"context":{"case":"rand-174"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand174","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-174"}}
+state: {"graph":"rand174","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-174"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+event: info traversal completed after 2 node(s), price unset
+state: {"graph":"rand174","status":"completed","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","output":{"v":1}}],"visited":2,"context":{"case":"rand-174"}}
+outcome: completed through n0 -> n1, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","output":{"v":1}}]

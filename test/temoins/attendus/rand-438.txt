@@ -1,0 +1,58 @@
+== serialization
+{"name":"rand438","node_budget":12,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}}]},"max_cost":13,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"next":"n1"}},{"return":{"v":1,"failure":"reported"}},{"return":{"v":1,"price":46}}]},"max_cost":13,"terminal":true}],"routes":[{"from":"n0","to":"n1"}]}
+== load
+== cost
+open_nodes: 
+from_start: 26 [exact]
+of_node n0: 26 [exact]
+of_node n1: 13 [exact]
+steps_from n0: 2 [exact]
+steps_from n1: 1 [exact]
+verdict: most expensive path costs 26, announced price is 26 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand438";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 13", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 13", ];
+  
+  
+  "n0" -> "n1" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-438 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 13\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 13\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand438" started at node "n0"
+state: {"graph":"rand438","status":"ready","node":"n0","context":{"case":"rand-438"}}
+state: {"graph":"rand438","status":"running","node":"n0","visited":1,"context":{"case":"rand-438"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: error traversal interrupted at node "n0": the node is not terminal, has no outgoing edge, and its handler named no successor
+state: {"graph":"rand438","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-438"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "n0" (the node is not terminal, has no outgoing edge, and its handler named no successor) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]
+== scenario cut 5
+event: info traversal of graph "rand438" started at node "n0"
+state: {"graph":"rand438","status":"ready","node":"n0","context":{"case":"rand-438"}}
+state: {"graph":"rand438","status":"running","node":"n0","visited":1,"context":{"case":"rand-438"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: error traversal interrupted at node "n0": the node is not terminal, has no outgoing edge, and its handler named no successor
+state: {"graph":"rand438","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-438"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "n0" (the node is not terminal, has no outgoing edge, and its handler named no successor) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]

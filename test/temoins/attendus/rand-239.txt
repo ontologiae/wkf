@@ -1,0 +1,71 @@
+== serialization
+{"name":"rand239","node_budget":24,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"price":15}},{"error":"n0 failed"}]},"max_cost":15,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"next":"n0"}},{"raise":"n1 raised"}]},"max_cost":5,"on_failure":"continue","on_resume":"rerun","terminal":true}],"edges":[{"from":"n0","to":"n1"}]}
+== load
+== cost
+open_nodes: 
+from_start: 20 [exact]
+of_node n0: 20 [exact]
+of_node n1: 5 [exact]
+steps_from n0: 2 [exact]
+steps_from n1: 1 [exact]
+verdict: most expensive path costs 20, which is more than the announced price of 15: at least one traversal is sold at a loss [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand239";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 15", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 5", style="dashed", ];
+  
+  
+  "n0" -> "n1";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-239 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 15\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  
+  
+  "n0" -> "n1";
+  
+  }
+== scenario full
+event: info traversal of graph "rand239" started at node "n0"
+state: {"graph":"rand239","status":"ready","node":"n0","context":{"case":"rand-239"}}
+state: {"graph":"rand239","status":"running","node":"n0","visited":1,"context":{"case":"rand-239"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 15
+state: {"graph":"rand239","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":15}}],"price":15,"visited":1,"context":{"case":"rand-239"}}
+state: {"graph":"rand239","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":15}}],"price":15,"visited":2,"context":{"case":"rand-239"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+event: warning terminal node "n1" named "n0" as its successor; the traversal ends here anyway
+event: info traversal completed after 2 node(s), price 15
+state: {"graph":"rand239","status":"completed","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":15}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n0"}}],"price":15,"visited":2,"context":{"case":"rand-239"}}
+outcome: completed through n0 -> n1, price 15
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":15}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n0"}}]
+== scenario cut 6
+event: info traversal of graph "rand239" started at node "n0"
+state: {"graph":"rand239","status":"ready","node":"n0","context":{"case":"rand-239"}}
+state: {"graph":"rand239","status":"running","node":"n0","visited":1,"context":{"case":"rand-239"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 15
+state: {"graph":"rand239","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":15}}],"price":15,"visited":1,"context":{"case":"rand-239"}}
+state: {"graph":"rand239","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":15}}],"price":15,"visited":2,"context":{"case":"rand-239"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+event: warning terminal node "n1" named "n0" as its successor; the traversal ends here anyway
+event: info traversal completed after 2 node(s), price 15
+state: {"graph":"rand239","status":"completed","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":15}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n0"}}],"price":15,"visited":2,"context":{"case":"rand-239"}}
+outcome: completed through n0 -> n1, price 15
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":15}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n0"}}]

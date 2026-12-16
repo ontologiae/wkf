@@ -1,0 +1,108 @@
+== serialization
+{"name":"rand39","node_budget":23,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"price":7}},{"return":{"v":0,"next":"n2"}}]},"max_cost":10,"on_failure":"divert","failure_target":"n6","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}},{"raise":"n1 raised"},{"return":{"v":1,"next":"n4","price":23}}]},"max_cost":8,"on_resume":"rerun"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2,"price":14,"suspend":"pause"}},{"return":{"v":2,"next":"n5"}}]},"max_cost":10,"on_failure":"continue","on_resume":"rerun"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3}},{"return":{"v":3,"next":null,"price":14}},{"return":{"v":3,"price":53}}]},"max_cost":6},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4}},{"return":{"v":4,"next":null,"price":"x"}},{"return":{"v":4}}]},"max_cost":9},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"return":{"v":5,"price":6}},{"error":"n5 failed"}]},"max_cost":17,"on_failure":"divert","failure_target":"n6","terminal":true},{"name":"n6","handler":"scripted","config":{"node":"n6","script":[{"return":{"v":6}},{"return":{"v":6,"failure":"reported"}},{"return":{"v":6}}]},"max_cost":7,"on_resume":"rerun","terminal":true}],"edges":[{"from":"n0","to":"n4"},{"from":"n1","to":"n5"},{"from":"n2","to":"n4"},{"from":"n3","to":"n4"}],"routes":[{"from":"n2","to":"n3"},{"from":"n2","to":"n4"},{"from":"n2","to":"n6"},{"from":"n4","to":"n6"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n2": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 26 [exact]
+of_node n0: 26 [exact]
+of_node n1: 32 [exact]
+of_node n2: 32 [exact]
+of_node n3: 22 [exact]
+of_node n4: 16 [exact]
+of_node n5: 24 [exact]
+of_node n6: 7 [exact]
+steps_from n0: 3 [exact]
+steps_from n1: 3 [exact]
+steps_from n2: 4 [exact]
+steps_from n3: 3 [exact]
+steps_from n4: 2 [exact]
+steps_from n5: 2 [exact]
+steps_from n6: 1 [exact]
+verdict: most expensive path costs 26, announced price is 28 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand39";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 10", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 8", ];
+  "n2" [label="n2\nscripted\nmax_cost 10", style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 6", ];
+  "n4" [label="n4\nscripted\nmax_cost 9", ];
+  "n5" [shape=box3d, label="n5\nscripted\nmax_cost 17", ];
+  "n6" [shape=box3d, label="n6\nscripted\nmax_cost 7", ];
+  
+  
+  "n0" -> "n4";
+  "n0" -> "n6" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n5";
+  "n2" -> "n3" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n4";
+  "n2" -> "n6" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n4";
+  "n4" -> "n6" [fontsize=10, label="route", style="dotted", ];
+  "n5" -> "n6" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-039 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 8\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n4" [label="n4\nscripted\nmax_cost 9\nscripted here\na \"quoted\" line", ];
+  "n5" [shape=box3d,
+        label="n5\nscripted\nmax_cost 17\nscripted here\na \"quoted\" line", ];
+  "n6" [shape=box3d,
+        label="n6\nscripted\nmax_cost 7\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n4";
+  "n0" -> "n6" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n5";
+  "n2" -> "n3" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n4";
+  "n2" -> "n6" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n4";
+  "n4" -> "n6" [fontsize=10, label="route", style="dotted", ];
+  "n5" -> "n6" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand39" started at node "n0"
+state: {"graph":"rand39","status":"ready","node":"n0","context":{"case":"rand-039"}}
+state: {"graph":"rand39","status":"running","node":"n0","visited":1,"context":{"case":"rand-039"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 7
+state: {"graph":"rand39","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":7}}],"price":7,"visited":1,"context":{"case":"rand-039"}}
+state: {"graph":"rand39","status":"running","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":7}}],"price":7,"visited":2,"context":{"case":"rand-039"}}
+event: info node "n4" (scripted) started
+event: info node "n4" (scripted) returned
+event: error traversal interrupted at node "n4": the node is not terminal, has no outgoing edge, and its handler named no successor
+state: {"graph":"rand39","status":"interrupted","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":7}},{"node":"n4","handler":"scripted","output":{"v":4}}],"price":7,"visited":2,"context":{"case":"rand-039"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "n4" (the node is not terminal, has no outgoing edge, and its handler named no successor) after n0 -> n4
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":7}},{"node":"n4","handler":"scripted","output":{"v":4}}]
+== scenario cut 14
+event: info traversal of graph "rand39" started at node "n0"
+state: {"graph":"rand39","status":"ready","node":"n0","context":{"case":"rand-039"}}
+state: {"graph":"rand39","status":"running","node":"n0","visited":1,"context":{"case":"rand-039"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 7
+state: {"graph":"rand39","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":7}}],"price":7,"visited":1,"context":{"case":"rand-039"}}
+state: {"graph":"rand39","status":"running","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":7}}],"price":7,"visited":2,"context":{"case":"rand-039"}}
+event: info node "n4" (scripted) started
+event: info node "n4" (scripted) returned
+event: error traversal interrupted at node "n4": the node is not terminal, has no outgoing edge, and its handler named no successor
+state: {"graph":"rand39","status":"interrupted","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":7}},{"node":"n4","handler":"scripted","output":{"v":4}}],"price":7,"visited":2,"context":{"case":"rand-039"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "n4" (the node is not terminal, has no outgoing edge, and its handler named no successor) after n0 -> n4
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":7}},{"node":"n4","handler":"scripted","output":{"v":4}}]

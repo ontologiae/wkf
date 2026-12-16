@@ -1,0 +1,54 @@
+== serialization
+{"name":"rand5","node_budget":22,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"n0"}},{"return":{"v":0}}]},"max_cost":4,"start":true,"terminal":true}]}
+== load
+== cost
+open_nodes: 
+from_start: 4 [exact]
+of_node n0: 4 [exact]
+steps_from n0: 1 [exact]
+verdict: most expensive path costs 4, announced price is 9 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand5";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 4",
+        style="bold", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-005 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "rand5" started at node "n0"
+state: {"graph":"rand5","status":"ready","node":"n0","context":{"case":"rand-005"}}
+state: {"graph":"rand5","status":"running","node":"n0","visited":1,"context":{"case":"rand-005"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: warning terminal node "n0" named "n0" as its successor; the traversal ends here anyway
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand5","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}],"visited":1,"context":{"case":"rand-005"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}]
+== scenario cut 4
+event: info traversal of graph "rand5" started at node "n0"
+state: {"graph":"rand5","status":"ready","node":"n0","context":{"case":"rand-005"}}
+state: {"graph":"rand5","status":"running","node":"n0","visited":1,"context":{"case":"rand-005"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: warning terminal node "n0" named "n0" as its successor; the traversal ends here anyway
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand5","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}],"visited":1,"context":{"case":"rand-005"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}]

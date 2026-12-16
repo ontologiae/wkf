@@ -1,0 +1,92 @@
+== serialization
+{"name":"rand95","node_budget":24,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}},{"return":{"v":0}},{"return":{"v":0,"next":"n1"}}]},"max_cost":6,"on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}}]},"max_cost":16,"on_failure":"divert","failure_target":"n2","on_resume":"rerun"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"return":{"v":2,"price":"x","suspend":"pause"}}]},"max_cost":11,"on_failure":"continue"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"suspend":"pause"}},{"return":{"v":3,"price":35}},{"return":{"v":3,"price":"x"}}]},"max_cost":14,"on_failure":"continue"},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4}}]},"max_cost":8,"terminal":true}],"edges":[{"from":"n0","to":"n4"},{"from":"n1","to":"n2"},{"from":"n2","to":"n4"},{"from":"n3","to":"n4"}],"routes":[{"from":"n0","to":"n1"},{"from":"n0","to":"n3"},{"from":"n0","to":"n4"}]}
+== load
+== cost
+open_nodes: 
+from_start: 41 [exact]
+of_node n0: 41 [exact]
+of_node n1: 35 [exact]
+of_node n2: 19 [exact]
+of_node n3: 22 [exact]
+of_node n4: 8 [exact]
+steps_from n0: 4 [exact]
+steps_from n1: 3 [exact]
+steps_from n2: 2 [exact]
+steps_from n3: 2 [exact]
+steps_from n4: 1 [exact]
+verdict: most expensive path costs 41, announced price is 44 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand95";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 6", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 16", ];
+  "n2" [label="n2\nscripted\nmax_cost 11", style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 14", style="dashed", ];
+  "n4" [shape=box3d, label="n4\nscripted\nmax_cost 8", ];
+  
+  
+  "n0" -> "n1" [fontsize=10, label="route", style="dotted", ];
+  "n0" -> "n3" [fontsize=10, label="route", style="dotted", ];
+  "n0" -> "n4";
+  "n1" -> "n2";
+  "n1" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  "n2" -> "n4";
+  "n3" -> "n4";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-095 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 16\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 11\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n4" [shape=box3d,
+        label="n4\nscripted\nmax_cost 8\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1" [fontsize=10, label="route", style="dotted", ];
+  "n0" -> "n3" [fontsize=10, label="route", style="dotted", ];
+  "n0" -> "n4";
+  "n1" -> "n2";
+  "n1" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  "n2" -> "n4";
+  "n3" -> "n4";
+  
+  }
+== scenario full
+event: info traversal of graph "rand95" started at node "n0"
+state: {"graph":"rand95","status":"ready","node":"n0","context":{"case":"rand-095"}}
+state: {"graph":"rand95","status":"running","node":"n0","visited":1,"context":{"case":"rand-095"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand95","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-095"}}
+state: {"graph":"rand95","status":"running","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-095"}}
+event: info node "n4" (scripted) started
+event: info node "n4" (scripted) returned
+event: info traversal completed after 2 node(s), price unset
+state: {"graph":"rand95","status":"completed","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n4","handler":"scripted","output":{"v":4}}],"visited":2,"context":{"case":"rand-095"}}
+outcome: completed through n0 -> n4, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n4","handler":"scripted","output":{"v":4}}]
+== scenario cut 6
+event: info traversal of graph "rand95" started at node "n0"
+state: {"graph":"rand95","status":"ready","node":"n0","context":{"case":"rand-095"}}
+state: {"graph":"rand95","status":"running","node":"n0","visited":1,"context":{"case":"rand-095"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand95","status":"ready","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-095"}}
+state: {"graph":"rand95","status":"running","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-095"}}
+event: info node "n4" (scripted) started
+event: info node "n4" (scripted) returned
+event: info traversal completed after 2 node(s), price unset
+state: {"graph":"rand95","status":"completed","node":"n4","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n4","handler":"scripted","output":{"v":4}}],"visited":2,"context":{"case":"rand-095"}}
+outcome: completed through n0 -> n4, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n4","handler":"scripted","output":{"v":4}}]

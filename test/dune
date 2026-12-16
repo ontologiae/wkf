@@ -1,3 +1,6 @@
 (test
  (name test_wkf)
- (libraries wkf alcotest lwt lwt.unix yojson str))
+ (libraries wkf temoins alcotest lwt lwt.unix yojson str)
+ (deps
+  (source_tree temoins/corpus)
+  (source_tree temoins/attendus)))

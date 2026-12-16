@@ -1,0 +1,81 @@
+== serialization
+{"name":"rand96","node_budget":29,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"error":"n0 failed"},{"error":"n0 failed"},{"return":{"v":0}}]},"max_cost":8,"on_failure":"continue","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"price":49}}]},"max_cost":6,"terminal":true},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2,"failure":"reported"}},{"return":{"v":2,"price":59}}]},"max_cost":4},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"next":"n1"}},{"return":{"v":3}}]},"max_cost":19,"on_resume":"rerun","terminal":true}],"edges":[{"from":"n0","to":"n1"},{"from":"n2","to":"n3"}]}
+== load
+warning: nothing points at node "n2": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 14 [exact]
+of_node n0: 14 [exact]
+of_node n1: 6 [exact]
+of_node n2: 23 [exact]
+of_node n3: 19 [exact]
+steps_from n0: 2 [exact]
+steps_from n1: 1 [exact]
+steps_from n2: 2 [exact]
+steps_from n3: 1 [exact]
+verdict: most expensive path costs 14, which is more than the announced price of 5: at least one traversal is sold at a loss [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand96";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 8",
+        style="dashed,bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 6", ];
+  "n2" [label="n2\nscripted\nmax_cost 4", ];
+  "n3" [shape=box3d, label="n3\nscripted\nmax_cost 19", ];
+  
+  
+  "n0" -> "n1";
+  "n2" -> "n3";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-096 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 8\nscripted here\na \"quoted\" line",
+        style="dashed,bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line", ];
+  "n3" [shape=box3d,
+        label="n3\nscripted\nmax_cost 19\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  "n2" -> "n3";
+  
+  }
+== scenario full
+event: info traversal of graph "rand96" started at node "n0"
+state: {"graph":"rand96","status":"ready","node":"n0","context":{"case":"rand-096"}}
+state: {"graph":"rand96","status":"running","node":"n0","visited":1,"context":{"case":"rand-096"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: n0 failed [on_failure: continue]
+state: {"graph":"rand96","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"}],"visited":1,"context":{"case":"rand-096"}}
+state: {"graph":"rand96","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"}],"visited":2,"context":{"case":"rand-096"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+event: info node "n1" set the price to 49
+event: info traversal completed after 2 node(s), price 49
+state: {"graph":"rand96","status":"completed","node":"n1","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"},{"node":"n1","handler":"scripted","output":{"v":1,"price":49}}],"price":49,"visited":2,"context":{"case":"rand-096"}}
+outcome: completed through n0 -> n1, price 49
+trail: [{"node":"n0","handler":"scripted","failure":"n0 failed"},{"node":"n1","handler":"scripted","output":{"v":1,"price":49}}]
+== scenario cut 8
+event: info traversal of graph "rand96" started at node "n0"
+state: {"graph":"rand96","status":"ready","node":"n0","context":{"case":"rand-096"}}
+state: {"graph":"rand96","status":"running","node":"n0","visited":1,"context":{"case":"rand-096"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: n0 failed [on_failure: continue]
+state: {"graph":"rand96","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"}],"visited":1,"context":{"case":"rand-096"}}
+state: {"graph":"rand96","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"}],"visited":2,"context":{"case":"rand-096"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+event: info node "n1" set the price to 49
+event: info traversal completed after 2 node(s), price 49
+state: {"graph":"rand96","status":"completed","node":"n1","trail":[{"node":"n0","handler":"scripted","failure":"n0 failed"},{"node":"n1","handler":"scripted","output":{"v":1,"price":49}}],"price":49,"visited":2,"context":{"case":"rand-096"}}
+outcome: completed through n0 -> n1, price 49
+trail: [{"node":"n0","handler":"scripted","failure":"n0 failed"},{"node":"n1","handler":"scripted","output":{"v":1,"price":49}}]

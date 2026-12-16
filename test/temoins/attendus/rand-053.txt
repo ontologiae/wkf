@@ -1,0 +1,63 @@
+== serialization
+{"name":"rand53","node_budget":13,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"price":50}}]},"max_cost":16,"on_resume":"rerun","start":true,"terminal":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}}]},"max_cost":6,"on_failure":"divert","failure_target":"n2","terminal":true},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}}]},"max_cost":2,"terminal":true}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 16 [exact]
+of_node n0: 16 [exact]
+of_node n1: 8 [exact]
+of_node n2: 2 [exact]
+steps_from n0: 1 [exact]
+steps_from n1: 2 [exact]
+steps_from n2: 1 [exact]
+verdict: most expensive path costs 16, announced price is 28 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand53";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 16",
+        style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 6", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 2", ];
+  
+  
+  "n1" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-053 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 16\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n1" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand53" started at node "n0"
+state: {"graph":"rand53","status":"ready","node":"n0","context":{"case":"rand-053"}}
+state: {"graph":"rand53","status":"running","node":"n0","visited":1,"context":{"case":"rand-053"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 50
+event: info traversal completed after 1 node(s), price 50
+state: {"graph":"rand53","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":50}}],"price":50,"visited":1,"context":{"case":"rand-053"}}
+outcome: completed through n0, price 50
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":50}}]
+== scenario cut 1
+event: info traversal of graph "rand53" started at node "n0"
+state(refused): {"graph":"rand53","status":"ready","node":"n0","context":{"case":"rand-053"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []

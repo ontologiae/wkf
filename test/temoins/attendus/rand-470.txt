@@ -1,0 +1,54 @@
+== serialization
+{"name":"rand470","node_budget":5,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"suspend":"pause"}},{"return":{"v":0}}]},"max_cost":2,"start":true,"terminal":true}]}
+== load
+== cost
+open_nodes: 
+from_start: 2 [exact]
+of_node n0: 2 [exact]
+steps_from n0: 1 [exact]
+verdict: most expensive path costs 2, announced price is 40 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand470";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 2",
+        style="bold", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-470 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "rand470" started at node "n0"
+state: {"graph":"rand470","status":"ready","node":"n0","context":{"case":"rand-470"}}
+state: {"graph":"rand470","status":"running","node":"n0","visited":1,"context":{"case":"rand-470"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: warning node "n0" asked to suspend (pause) with nothing left to run; the traversal completes instead
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand470","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"suspend":"pause"}}],"visited":1,"context":{"case":"rand-470"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"suspend":"pause"}}]
+== scenario cut 4
+event: info traversal of graph "rand470" started at node "n0"
+state: {"graph":"rand470","status":"ready","node":"n0","context":{"case":"rand-470"}}
+state: {"graph":"rand470","status":"running","node":"n0","visited":1,"context":{"case":"rand-470"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: warning node "n0" asked to suspend (pause) with nothing left to run; the traversal completes instead
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand470","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"suspend":"pause"}}],"visited":1,"context":{"case":"rand-470"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"suspend":"pause"}}]

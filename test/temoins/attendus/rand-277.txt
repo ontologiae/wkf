@@ -1,0 +1,66 @@
+== serialization
+{"name":"rand277","node_budget":21,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"raise":"n0 raised"},{"return":{"v":0}}]},"max_cost":10,"on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"price":14}},{"return":{"v":1,"suspend":"pause"}}]},"max_cost":10,"terminal":true}],"edges":[{"from":"n0","to":"n1"}]}
+== load
+== cost
+open_nodes: 
+from_start: 20 [exact]
+of_node n0: 20 [exact]
+of_node n1: 10 [exact]
+steps_from n0: 2 [exact]
+steps_from n1: 1 [exact]
+verdict: most expensive path costs 20, announced price is 42 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand277";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 10", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 10", ];
+  
+  
+  "n0" -> "n1";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-277 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  
+  }
+== scenario full
+event: info traversal of graph "rand277" started at node "n0"
+state: {"graph":"rand277","status":"ready","node":"n0","context":{"case":"rand-277"}}
+state: {"graph":"rand277","status":"running","node":"n0","visited":1,"context":{"case":"rand-277"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: Failure("n0 raised") [on_failure: stop]
+event: error traversal interrupted at node "n0": Failure("n0 raised")
+state: {"graph":"rand277","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"Failure(\"n0 raised\")"}],"visited":1,"context":{"case":"rand-277"},"reason":"Failure(\"n0 raised\")"}
+outcome: interrupted at "n0" (Failure("n0 raised")) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"Failure(\"n0 raised\")"}]
+== scenario cut 2
+event: info traversal of graph "rand277" started at node "n0"
+state: {"graph":"rand277","status":"ready","node":"n0","context":{"case":"rand-277"}}
+state(refused): {"graph":"rand277","status":"running","node":"n0","visited":1,"context":{"case":"rand-277"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []
+resume 1 from ready
+event: info traversal of graph "rand277" resumed at node "n0", which had not started
+state: {"graph":"rand277","status":"ready","node":"n0","context":{"case":"rand-277"}}
+state: {"graph":"rand277","status":"running","node":"n0","visited":1,"context":{"case":"rand-277"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: Failure("n0 raised") [on_failure: stop]
+event: error traversal interrupted at node "n0": Failure("n0 raised")
+state: {"graph":"rand277","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"Failure(\"n0 raised\")"}],"visited":1,"context":{"case":"rand-277"},"reason":"Failure(\"n0 raised\")"}
+outcome: interrupted at "n0" (Failure("n0 raised")) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"Failure(\"n0 raised\")"}]

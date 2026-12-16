@@ -1,0 +1,62 @@
+== serialization
+{"name":"rand450","node_budget":9,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"n0"}},{"return":{"v":0,"next":"ghost","price":28}},{"return":{"v":0,"next":"n0","price":33}}]},"max_cost":20,"on_failure":"continue","start":true,"terminal":true}]}
+== load
+== cost
+open_nodes: 
+from_start: 20 [exact]
+of_node n0: 20 [exact]
+steps_from n0: 1 [exact]
+verdict: most expensive path costs 20, announced price is 62 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand450";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 20",
+        style="dashed,bold", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-450 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 20\nscripted here\na \"quoted\" line",
+        style="dashed,bold", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "rand450" started at node "n0"
+state: {"graph":"rand450","status":"ready","node":"n0","context":{"case":"rand-450"}}
+state: {"graph":"rand450","status":"running","node":"n0","visited":1,"context":{"case":"rand-450"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: warning terminal node "n0" named "n0" as its successor; the traversal ends here anyway
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand450","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}],"visited":1,"context":{"case":"rand-450"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}]
+== scenario cut 2
+event: info traversal of graph "rand450" started at node "n0"
+state: {"graph":"rand450","status":"ready","node":"n0","context":{"case":"rand-450"}}
+state(refused): {"graph":"rand450","status":"running","node":"n0","visited":1,"context":{"case":"rand-450"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []
+resume 1 from ready
+event: info traversal of graph "rand450" resumed at node "n0", which had not started
+state: {"graph":"rand450","status":"ready","node":"n0","context":{"case":"rand-450"}}
+state: {"graph":"rand450","status":"running","node":"n0","visited":1,"context":{"case":"rand-450"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: warning terminal node "n0" named "n0" as its successor; the traversal ends here anyway
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand450","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}],"visited":1,"context":{"case":"rand-450"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}]

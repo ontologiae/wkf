@@ -1,0 +1,69 @@
+== serialization
+{"name":"g","node_budget":20,"nodes":[{"name":"a","handler":"scripted","config":{"node":"a","script":[{"return":{"next":null}}]},"start":true},{"name":"b","handler":"scripted","config":{"node":"b","script":[{"return":{}}]},"terminal":true},{"name":"c","handler":"scripted","config":{"node":"c","script":[{"return":{}}]},"terminal":true}],"routes":[{"from":"a","to":"b"},{"from":"a","to":"c"}]}
+== load
+== cost
+open_nodes: 
+from_start: 0 [exact]
+of_node a: 0 [exact]
+of_node b: 0 [exact]
+of_node c: 0 [exact]
+steps_from a: 2 [exact]
+steps_from b: 1 [exact]
+steps_from c: 1 [exact]
+verdict: most expensive path costs 0, announced price is 30 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="g";
+  node [shape=box, style="rounded", ];
+  "a" [shape=doublecircle, label="a\nscripted", style="bold", ];
+  "b" [shape=box3d, label="b\nscripted", ];
+  "c" [shape=box3d, label="c\nscripted", ];
+  
+  
+  "a" -> "b" [fontsize=10, label="route", style="dotted", ];
+  "a" -> "c" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="hand-route-end-undeclared drawn";
+  node [shape=box, style="rounded", ];
+  "a" [shape=doublecircle,
+       label="a\nscripted\nscripted here\na \"quoted\" line", style="bold", ];
+  "b" [shape=box3d, label="b\nscripted\nscripted here\na \"quoted\" line", ];
+  "c" [shape=box3d, label="c\nscripted\nscripted here\na \"quoted\" line", ];
+  
+  
+  "a" -> "b" [fontsize=10, label="route", style="dotted", ];
+  "a" -> "c" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== scenario full
+event: info traversal of graph "g" started at node "a"
+state: {"graph":"g","status":"ready","node":"a","context":{"case":"hand-route-end-undeclared"}}
+state: {"graph":"g","status":"running","node":"a","visited":1,"context":{"case":"hand-route-end-undeclared"}}
+event: info node "a" (scripted) started
+event: info node "a" (scripted) returned
+event: error traversal interrupted at node "a": the node ended the traversal ("next": null), which its declared routes ("b", "c") do not allow
+state: {"graph":"g","status":"interrupted","node":"a","trail":[{"node":"a","handler":"scripted","output":{"next":null}}],"visited":1,"context":{"case":"hand-route-end-undeclared"},"reason":"the node ended the traversal (\"next\": null), which its declared routes (\"b\", \"c\") do not allow"}
+outcome: interrupted at "a" (the node ended the traversal ("next": null), which its declared routes ("b", "c") do not allow) after a
+trail: [{"node":"a","handler":"scripted","output":{"next":null}}]
+== scenario cut 3
+event: info traversal of graph "g" started at node "a"
+state: {"graph":"g","status":"ready","node":"a","context":{"case":"hand-route-end-undeclared"}}
+state: {"graph":"g","status":"running","node":"a","visited":1,"context":{"case":"hand-route-end-undeclared"}}
+event: info node "a" (scripted) started
+event: info node "a" (scripted) returned
+event: error traversal interrupted at node "a": the node ended the traversal ("next": null), which its declared routes ("b", "c") do not allow
+state(refused): {"graph":"g","status":"interrupted","node":"a","trail":[{"node":"a","handler":"scripted","output":{"next":null}}],"visited":1,"context":{"case":"hand-route-end-undeclared"},"reason":"the node ended the traversal (\"next\": null), which its declared routes (\"b\", \"c\") do not allow"}
+outcome: interrupted at "a" (the node ended the traversal ("next": null), which its declared routes ("b", "c") do not allow) after a
+trail: [{"node":"a","handler":"scripted","output":{"next":null}}]
+resume 1 from running
+event: info traversal of graph "g" resumed at node "a", which was in flight when it was cut
+event: error node "a" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "a": the node was in flight when the traversal was cut
+state: {"graph":"g","status":"interrupted","node":"a","trail":[{"node":"a","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"hand-route-end-undeclared"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "a" (the node was in flight when the traversal was cut) after a
+trail: [{"node":"a","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

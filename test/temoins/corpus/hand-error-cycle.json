@@ -1,0 +1,39 @@
+{
+  "graph": {
+    "name": "g",
+    "node_budget": 20,
+    "nodes": [
+      {
+        "name": "a",
+        "handler": "scripted",
+        "config": { "node": "a", "script": [ { "return": {} } ] },
+        "start": true
+      },
+      {
+        "name": "b",
+        "handler": "scripted",
+        "config": { "node": "b", "script": [ { "return": {} } ] }
+      },
+      {
+        "name": "c",
+        "handler": "scripted",
+        "config": { "node": "c", "script": [ { "return": {} } ] }
+      },
+      {
+        "name": "out",
+        "handler": "scripted",
+        "config": { "node": "out", "script": [ { "return": {} } ] },
+        "terminal": true
+      }
+    ],
+    "edges": [
+      { "from": "a", "to": "b" },
+      { "from": "b", "to": "c" },
+      { "from": "c", "to": "b" }
+    ],
+    "routes": []
+  },
+  "cut_at": 3,
+  "price": 30,
+  "context": { "case": "hand-error-cycle" }
+}

@@ -1,0 +1,59 @@
+== serialization
+{"name":"rand222","node_budget":27,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}}]},"max_cost":14,"on_failure":"divert","failure_target":"n1","start":true,"terminal":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}}]},"max_cost":4,"on_resume":"rerun","terminal":true}]}
+== load
+== cost
+open_nodes: 
+from_start: 18 [exact]
+of_node n0: 18 [exact]
+of_node n1: 4 [exact]
+steps_from n0: 2 [exact]
+steps_from n1: 1 [exact]
+verdict: most expensive path costs 18, announced price is 78 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand222";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 14",
+        style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 4", ];
+  
+  
+  "n0" -> "n1" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-222 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand222" started at node "n0"
+state: {"graph":"rand222","status":"ready","node":"n0","context":{"case":"rand-222"}}
+state: {"graph":"rand222","status":"running","node":"n0","visited":1,"context":{"case":"rand-222"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand222","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-222"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]
+== scenario cut 5
+event: info traversal of graph "rand222" started at node "n0"
+state: {"graph":"rand222","status":"ready","node":"n0","context":{"case":"rand-222"}}
+state: {"graph":"rand222","status":"running","node":"n0","visited":1,"context":{"case":"rand-222"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info traversal completed after 1 node(s), price unset
+state: {"graph":"rand222","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-222"}}
+outcome: completed through n0, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]

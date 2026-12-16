@@ -1,0 +1,147 @@
+== serialization
+{"name":"rand457","node_budget":6,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}},{"return":{"v":0,"next":"n2"}}]},"max_cost":7,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"error":"n1 failed"}]},"max_cost":12,"on_failure":"continue"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"raise":"n2 raised"}]},"max_cost":2,"on_failure":"continue"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3}}]},"max_cost":12,"on_resume":"rerun"},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"error":"n4 failed"},{"return":{"v":4,"price":6}},{"return":{"v":4}}]},"max_cost":6,"on_resume":"rerun","terminal":true},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"error":"n5 failed"},{"return":{"v":5}}]},"max_cost":15},{"name":"n6","handler":"scripted","config":{"node":"n6","script":[{"return":{"v":6}},{"return":{"v":6,"next":"n2","failure":"reported"}}]},"max_cost":12,"on_failure":"divert","failure_target":"n7"},{"name":"n7","handler":"scripted","config":{"node":"n7","script":[{"return":{"v":7,"next":3,"price":30}}]},"max_cost":10,"terminal":true}],"edges":[{"from":"n0","to":"n1"},{"from":"n1","to":"n3"},{"from":"n3","to":"n7"},{"from":"n5","to":"n6"},{"from":"n6","to":"n7"}],"routes":[{"from":"n1","to":"n3"},{"from":"n1","to":"n7"},{"from":"n1"},{"from":"n3","to":"n5"},{"from":"n3"}]}
+== load
+warning: nothing points at node "n2": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n4": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: node "n2" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+== cost
+open_nodes: 
+from_start: 68 [exact]
+of_node n0: 68 [exact]
+of_node n1: 61 [exact]
+of_node n2: 2 [lower]
+of_node n3: 49 [exact]
+of_node n4: 6 [exact]
+of_node n5: 37 [exact]
+of_node n6: 22 [exact]
+of_node n7: 10 [exact]
+steps_from n0: 6 [exact]
+steps_from n1: 5 [exact]
+steps_from n2: 1 [lower]
+steps_from n3: 4 [exact]
+steps_from n4: 1 [exact]
+steps_from n5: 3 [exact]
+steps_from n6: 2 [exact]
+steps_from n7: 1 [exact]
+verdict: most expensive path costs 68, announced price is 94 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand457";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 7", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 12", style="dashed", ];
+  "n2" [label="n2\nscripted\nmax_cost 2", style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 12", ];
+  "n4" [shape=box3d, label="n4\nscripted\nmax_cost 6", ];
+  "n5" [label="n5\nscripted\nmax_cost 15", ];
+  "n6" [label="n6\nscripted\nmax_cost 12", ];
+  "n7" [shape=box3d, label="n7\nscripted\nmax_cost 10", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n3";
+  "n1" -> "n7" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n5" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n7";
+  "n5" -> "n6";
+  "n6" -> "n7";
+  "n6" -> "n7" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-457 drawn";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 7\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n2" [label="n2\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n3" [label="n3\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  "n4" [shape=box3d,
+        label="n4\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n5" [label="n5\nscripted\nmax_cost 15\nscripted here\na \"quoted\" line", ];
+  "n6" [label="n6\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  "n7" [shape=box3d,
+        label="n7\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n3";
+  "n1" -> "n7" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n5" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n7";
+  "n5" -> "n6";
+  "n6" -> "n7";
+  "n6" -> "n7" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand457" started at node "n0"
+state: {"graph":"rand457","status":"ready","node":"n0","context":{"case":"rand-457"}}
+state: {"graph":"rand457","status":"running","node":"n0","visited":1,"context":{"case":"rand-457"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand457","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-457"}}
+state: {"graph":"rand457","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-457"}}
+event: info node "n1" (scripted) started
+event: error node "n1" (scripted) failed: n1 failed [on_failure: continue]
+state: {"graph":"rand457","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"}],"visited":2,"context":{"case":"rand-457"}}
+state: {"graph":"rand457","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"}],"visited":3,"context":{"case":"rand-457"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+state: {"graph":"rand457","status":"ready","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}}],"visited":3,"context":{"case":"rand-457"}}
+state: {"graph":"rand457","status":"running","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}}],"visited":4,"context":{"case":"rand-457"}}
+event: info node "n7" (scripted) started
+event: info node "n7" (scripted) returned
+event: info node "n7" set the price to 30
+event: error traversal interrupted at node "n7": reserved field "next" is 3, and a node name or null was expected
+state: {"graph":"rand457","status":"interrupted","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}},{"node":"n7","handler":"scripted","output":{"v":7,"next":3,"price":30}}],"price":30,"visited":4,"context":{"case":"rand-457"},"reason":"reserved field \"next\" is 3, and a node name or null was expected"}
+outcome: interrupted at "n7" (reserved field "next" is 3, and a node name or null was expected) after n0 -> n1 -> n3 -> n7
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}},{"node":"n7","handler":"scripted","output":{"v":7,"next":3,"price":30}}]
+== scenario cut 7
+event: info traversal of graph "rand457" started at node "n0"
+state: {"graph":"rand457","status":"ready","node":"n0","context":{"case":"rand-457"}}
+state: {"graph":"rand457","status":"running","node":"n0","visited":1,"context":{"case":"rand-457"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand457","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-457"}}
+state: {"graph":"rand457","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-457"}}
+event: info node "n1" (scripted) started
+event: error node "n1" (scripted) failed: n1 failed [on_failure: continue]
+state: {"graph":"rand457","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"}],"visited":2,"context":{"case":"rand-457"}}
+state: {"graph":"rand457","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"}],"visited":3,"context":{"case":"rand-457"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+state(refused): {"graph":"rand457","status":"ready","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}}],"visited":3,"context":{"case":"rand-457"}}
+event: error the checkpoint at node "n7" was refused: the service was cut
+event: error traversal interrupted at node "n7": checkpoint refused: the service was cut
+outcome: interrupted at "n7" (checkpoint refused: the service was cut) after n0 -> n1 -> n3
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}}]
+resume 1 from running
+event: info traversal of graph "rand457" resumed at node "n3", which was in flight when it was cut
+event: warning node "n3" was in flight when the traversal was cut and is declared rerunnable: running it again
+state: {"graph":"rand457","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"}],"visited":4,"context":{"case":"rand-457"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+state: {"graph":"rand457","status":"ready","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}}],"visited":4,"context":{"case":"rand-457"}}
+state: {"graph":"rand457","status":"running","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}}],"visited":5,"context":{"case":"rand-457"}}
+event: info node "n7" (scripted) started
+event: info node "n7" (scripted) returned
+event: info node "n7" set the price to 30
+event: error traversal interrupted at node "n7": reserved field "next" is 3, and a node name or null was expected
+state: {"graph":"rand457","status":"interrupted","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}},{"node":"n7","handler":"scripted","output":{"v":7,"next":3,"price":30}}],"price":30,"visited":5,"context":{"case":"rand-457"},"reason":"reserved field \"next\" is 3, and a node name or null was expected"}
+outcome: interrupted at "n7" (reserved field "next" is 3, and a node name or null was expected) after n0 -> n1 -> n3 -> n7
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"n1 failed"},{"node":"n3","handler":"scripted","output":{"v":3}},{"node":"n7","handler":"scripted","output":{"v":7,"next":3,"price":30}}]

@@ -1,0 +1,96 @@
+== serialization
+{"name":"rand416","node_budget":6,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0}}]},"max_cost":20,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"raise":"n1 raised"}]},"max_cost":16,"on_failure":"divert","failure_target":"n2"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}}]},"max_cost":7,"on_failure":"continue"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3}},{"return":{"v":3}}]},"max_cost":4,"on_failure":"continue","on_resume":"rerun","terminal":true}],"edges":[{"from":"n0","to":"n1"},{"from":"n1","to":"n3"},{"from":"n2","to":"n3"}],"routes":[{"from":"n1","to":"n2"},{"from":"n1","to":"n3"}]}
+== load
+== cost
+open_nodes: 
+from_start: 47 [exact]
+of_node n0: 47 [exact]
+of_node n1: 27 [exact]
+of_node n2: 11 [exact]
+of_node n3: 4 [exact]
+steps_from n0: 4 [exact]
+steps_from n1: 3 [exact]
+steps_from n2: 2 [exact]
+steps_from n3: 1 [exact]
+verdict: most expensive path costs 47, announced price is 93 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand416";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 20", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 16", ];
+  "n2" [label="n2\nscripted\nmax_cost 7", style="dashed", ];
+  "n3" [shape=box3d, label="n3\nscripted\nmax_cost 4", style="dashed", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n2" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n3";
+  "n2" -> "n3";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-416 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 20\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 16\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 7\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n3" [shape=box3d,
+        label="n3\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n2" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n3";
+  "n2" -> "n3";
+  
+  }
+== scenario full
+event: info traversal of graph "rand416" started at node "n0"
+state: {"graph":"rand416","status":"ready","node":"n0","context":{"case":"rand-416"}}
+state: {"graph":"rand416","status":"running","node":"n0","visited":1,"context":{"case":"rand-416"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand416","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-416"}}
+state: {"graph":"rand416","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":2,"context":{"case":"rand-416"}}
+event: info node "n1" (scripted) started
+event: error node "n1" (scripted) failed: Failure("n1 raised") [on_failure: divert]
+state: {"graph":"rand416","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"Failure(\"n1 raised\")"}],"visited":2,"context":{"case":"rand-416"}}
+state: {"graph":"rand416","status":"running","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"Failure(\"n1 raised\")"}],"visited":3,"context":{"case":"rand-416"}}
+event: info node "n2" (scripted) started
+event: info node "n2" (scripted) returned
+state: {"graph":"rand416","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"Failure(\"n1 raised\")"},{"node":"n2","handler":"scripted","output":{"v":2}}],"visited":3,"context":{"case":"rand-416"}}
+state: {"graph":"rand416","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"Failure(\"n1 raised\")"},{"node":"n2","handler":"scripted","output":{"v":2}}],"visited":4,"context":{"case":"rand-416"}}
+event: info node "n3" (scripted) started
+event: info node "n3" (scripted) returned
+event: info traversal completed after 4 node(s), price unset
+state: {"graph":"rand416","status":"completed","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"Failure(\"n1 raised\")"},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3}}],"visited":4,"context":{"case":"rand-416"}}
+outcome: completed through n0 -> n1 -> n2 -> n3, price unset
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}},{"node":"n1","handler":"scripted","failure":"Failure(\"n1 raised\")"},{"node":"n2","handler":"scripted","output":{"v":2}},{"node":"n3","handler":"scripted","output":{"v":3}}]
+== scenario cut 3
+event: info traversal of graph "rand416" started at node "n0"
+state: {"graph":"rand416","status":"ready","node":"n0","context":{"case":"rand-416"}}
+state: {"graph":"rand416","status":"running","node":"n0","visited":1,"context":{"case":"rand-416"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state(refused): {"graph":"rand416","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0}}],"visited":1,"context":{"case":"rand-416"}}
+event: error the checkpoint at node "n1" was refused: the service was cut
+event: error traversal interrupted at node "n1": checkpoint refused: the service was cut
+outcome: interrupted at "n1" (checkpoint refused: the service was cut) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0}}]
+resume 1 from running
+event: info traversal of graph "rand416" resumed at node "n0", which was in flight when it was cut
+event: error node "n0" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "n0": the node was in flight when the traversal was cut
+state: {"graph":"rand416","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"rand-416"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "n0" (the node was in flight when the traversal was cut) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

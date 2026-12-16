@@ -1,0 +1,34 @@
+{
+  "graph": {
+    "name": "g",
+    "node_budget": 20,
+    "nodes": [
+      {
+        "name": "a",
+        "handler": "scripted",
+        "config": {
+          "node": "a",
+          "script": [ { "return": { "next": "b" } } ]
+        },
+        "start": true
+      },
+      {
+        "name": "b",
+        "handler": "scripted",
+        "config": { "node": "b", "script": [ { "return": {} } ] },
+        "terminal": true
+      },
+      {
+        "name": "c",
+        "handler": "scripted",
+        "config": { "node": "c", "script": [ { "return": {} } ] },
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": [ { "from": "a", "to": "b" }, { "from": "a", "to": "c" } ]
+  },
+  "cut_at": 3,
+  "price": 30,
+  "context": { "case": "hand-route-declared-taken" }
+}

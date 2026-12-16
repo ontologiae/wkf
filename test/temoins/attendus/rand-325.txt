@@ -1,0 +1,93 @@
+== serialization
+{"name":"rand325","node_budget":24,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"n3"}},{"return":{"v":0,"next":"n2","suspend":"pause"}},{"return":{"v":0,"suspend":"pause"}}]},"max_cost":19,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"next":"n2","price":24}},{"return":{"v":1,"next":"n2","price":"x"}}]},"max_cost":3},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"return":{"v":2,"price":57}},{"return":{"v":2,"next":null,"price":58}}]},"max_cost":2,"on_failure":"continue"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"raise":"n3 raised"}]},"max_cost":12,"terminal":true}],"edges":[{"from":"n0","to":"n1"},{"from":"n1","to":"n2"},{"from":"n2","to":"n3"}],"routes":[{"from":"n2","to":"n3"},{"from":"n2"}]}
+== load
+== cost
+open_nodes: 
+from_start: 36 [exact]
+of_node n0: 36 [exact]
+of_node n1: 17 [exact]
+of_node n2: 14 [exact]
+of_node n3: 12 [exact]
+steps_from n0: 4 [exact]
+steps_from n1: 3 [exact]
+steps_from n2: 2 [exact]
+steps_from n3: 1 [exact]
+verdict: most expensive path costs 36, announced price is 68 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand325";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 19", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 3", ];
+  "n2" [label="n2\nscripted\nmax_cost 2", style="dashed", ];
+  "n3" [shape=box3d, label="n3\nscripted\nmax_cost 12", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "n2";
+  "n2" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n3";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-325 drawn";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 19\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 3\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n3" [shape=box3d,
+        label="n3\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "n2";
+  "n2" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n3";
+  
+  }
+== scenario full
+event: info traversal of graph "rand325" started at node "n0"
+state: {"graph":"rand325","status":"ready","node":"n0","context":{"case":"rand-325"}}
+state: {"graph":"rand325","status":"running","node":"n0","visited":1,"context":{"case":"rand-325"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand325","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}}],"visited":1,"context":{"case":"rand-325"}}
+state: {"graph":"rand325","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}}],"visited":2,"context":{"case":"rand-325"}}
+event: info node "n3" (scripted) started
+event: error node "n3" (scripted) failed: Failure("n3 raised") [on_failure: stop]
+event: error traversal interrupted at node "n3": Failure("n3 raised")
+state: {"graph":"rand325","status":"interrupted","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}},{"node":"n3","handler":"scripted","failure":"Failure(\"n3 raised\")"}],"visited":2,"context":{"case":"rand-325"},"reason":"Failure(\"n3 raised\")"}
+outcome: interrupted at "n3" (Failure("n3 raised")) after n0 -> n3
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}},{"node":"n3","handler":"scripted","failure":"Failure(\"n3 raised\")"}]
+== scenario cut 4
+event: info traversal of graph "rand325" started at node "n0"
+state: {"graph":"rand325","status":"ready","node":"n0","context":{"case":"rand-325"}}
+state: {"graph":"rand325","status":"running","node":"n0","visited":1,"context":{"case":"rand-325"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand325","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}}],"visited":1,"context":{"case":"rand-325"}}
+state(refused): {"graph":"rand325","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}}],"visited":2,"context":{"case":"rand-325"}}
+event: error the checkpoint at node "n3" was refused: the service was cut
+event: error traversal interrupted at node "n3": checkpoint refused: the service was cut
+outcome: interrupted at "n3" (checkpoint refused: the service was cut) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}}]
+resume 1 from ready
+event: info traversal of graph "rand325" resumed at node "n3", which had not started
+state: {"graph":"rand325","status":"ready","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}}],"visited":1,"context":{"case":"rand-325"}}
+state: {"graph":"rand325","status":"running","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}}],"visited":2,"context":{"case":"rand-325"}}
+event: info node "n3" (scripted) started
+event: error node "n3" (scripted) failed: Failure("n3 raised") [on_failure: stop]
+event: error traversal interrupted at node "n3": Failure("n3 raised")
+state: {"graph":"rand325","status":"interrupted","node":"n3","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}},{"node":"n3","handler":"scripted","failure":"Failure(\"n3 raised\")"}],"visited":2,"context":{"case":"rand-325"},"reason":"Failure(\"n3 raised\")"}
+outcome: interrupted at "n3" (Failure("n3 raised")) after n0 -> n3
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n3"}},{"node":"n3","handler":"scripted","failure":"Failure(\"n3 raised\")"}]

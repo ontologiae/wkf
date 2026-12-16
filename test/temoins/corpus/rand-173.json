@@ -1,0 +1,24 @@
+{
+  "graph": {
+    "name": "rand173",
+    "node_budget": 9,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [ { "raise": "n0 raised" }, { "return": { "v": 0 } } ]
+        },
+        "max_cost": 18,
+        "start": true,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": []
+  },
+  "cut_at": 2,
+  "price": 83,
+  "context": { "case": "rand-173" }
+}

@@ -1,0 +1,21 @@
+{
+  "graph": {
+    "name": "rand24",
+    "node_budget": 1,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": { "node": "n0", "script": [ { "return": { "v": 0 } } ] },
+        "max_cost": 9,
+        "start": true,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": []
+  },
+  "cut_at": 4,
+  "price": 15,
+  "context": { "case": "rand-024" }
+}

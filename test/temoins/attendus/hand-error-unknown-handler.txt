@@ -1,0 +1,4 @@
+== serialization
+{"name":"g","node_budget":20,"nodes":[{"name":"a","handler":"nowhere","config":{"node":"a","script":[{"return":{}}]},"start":true,"terminal":true}]}
+== load
+error: node "a" names handler "nowhere", which no handler in the registry answers to

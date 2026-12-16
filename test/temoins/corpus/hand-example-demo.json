@@ -1,0 +1,74 @@
+{
+  "graph": {
+    "name": "one_turn",
+    "node_budget": 20,
+    "nodes": [
+      {
+        "name": "triage",
+        "handler": "triage",
+        "config": {
+          "node": "triage",
+          "script": [
+            {
+              "return": {
+                "next": "study",
+                "price": 30,
+                "asked_characters": 52
+              }
+            }
+          ]
+        },
+        "max_cost": 1,
+        "start": true
+      },
+      {
+        "name": "study",
+        "handler": "work",
+        "config": {
+          "node": "study",
+          "script": [ { "return": { "wrote": "the long answer" } } ]
+        },
+        "max_cost": 25
+      },
+      {
+        "name": "note",
+        "handler": "work",
+        "config": {
+          "node": "note",
+          "script": [ { "return": { "wrote": "the short answer" } } ]
+        },
+        "max_cost": 8
+      },
+      {
+        "name": "polish",
+        "handler": "work",
+        "config": {
+          "node": "polish",
+          "script": [ { "error": "the polish failed" } ]
+        },
+        "max_cost": 4,
+        "on_failure": "continue"
+      },
+      {
+        "name": "done",
+        "handler": "work",
+        "config": {
+          "node": "done",
+          "script": [ { "return": { "read": "study" } } ]
+        },
+        "terminal": true
+      }
+    ],
+    "edges": [
+      { "from": "study", "to": "polish" },
+      { "from": "note", "to": "polish" },
+      { "from": "polish", "to": "done" }
+    ],
+    "routes": [
+      { "from": "triage", "to": "study" }, { "from": "triage", "to": "note" }
+    ]
+  },
+  "cut_at": 3,
+  "price": 30,
+  "context": { "case": "hand-example-demo" }
+}

@@ -1,0 +1,87 @@
+{
+  "graph": {
+    "name": "rand102",
+    "node_budget": 14,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [
+            { "return": { "v": 0, "price": 50 } },
+            { "return": { "v": 0, "next": "n4", "price": 9 } },
+            { "raise": "n0 raised" }
+          ]
+        },
+        "max_cost": 13,
+        "start": true
+      },
+      {
+        "name": "n1",
+        "handler": "scripted",
+        "config": { "node": "n1", "script": [ { "return": { "v": 1 } } ] },
+        "max_cost": 2
+      },
+      {
+        "name": "n2",
+        "handler": "scripted",
+        "config": {
+          "node": "n2",
+          "script": [
+            { "return": { "v": 2, "next": "n3" } },
+            { "return": { "v": 2, "next": "n5" } }
+          ]
+        },
+        "max_cost": 7,
+        "on_failure": "divert",
+        "failure_target": "n4",
+        "on_resume": "rerun",
+        "terminal": true
+      },
+      {
+        "name": "n3",
+        "handler": "scripted",
+        "config": {
+          "node": "n3",
+          "script": [ { "return": { "v": 3, "suspend": "pause" } } ]
+        },
+        "max_cost": 11,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n4",
+        "handler": "scripted",
+        "config": {
+          "node": "n4",
+          "script": [
+            { "return": { "v": 4, "price": 0 } },
+            { "return": { "v": 4, "next": "n5" } }
+          ]
+        },
+        "max_cost": 16
+      },
+      {
+        "name": "n5",
+        "handler": "scripted",
+        "config": {
+          "node": "n5",
+          "script": [
+            { "return": { "v": 5 } }, { "return": { "v": 5, "next": "n2" } }
+          ]
+        },
+        "max_cost": 5,
+        "terminal": true
+      }
+    ],
+    "edges": [ { "from": "n1", "to": "n2" } ],
+    "routes": [
+      { "from": "n0", "to": "n4" },
+      { "from": "n1", "to": "n2" },
+      { "from": "n1", "to": "n4" }
+    ]
+  },
+  "cut_at": 6,
+  "price": 55,
+  "context": { "case": "rand-102" }
+}

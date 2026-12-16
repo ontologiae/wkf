@@ -1,0 +1,21 @@
+{
+  "graph": {
+    "name": "g",
+    "node_budget": 20,
+    "nodes": [
+      {
+        "name": "a",
+        "handler": "scripted",
+        "config": { "node": "a", "script": [ { "return": {} } ] },
+        "on_failure": "divert",
+        "start": true,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": []
+  },
+  "cut_at": 3,
+  "price": 30,
+  "context": { "case": "hand-error-divert-without-target" }
+}

@@ -1,0 +1,41 @@
+{
+  "graph": {
+    "name": "one_turn",
+    "node_budget": 20,
+    "nodes": [
+      {
+        "name": "triage",
+        "handler": "work",
+        "config": {
+          "node": "triage",
+          "script": [ { "return": { "price": 40 } } ]
+        },
+        "max_cost": 1,
+        "start": true
+      },
+      {
+        "name": "study",
+        "handler": "work",
+        "config": {
+          "node": "study",
+          "script": [ { "return": { "wrote": "x" } } ]
+        },
+        "max_cost": 25,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "done",
+        "handler": "work",
+        "config": { "node": "done", "script": [ { "return": {} } ] },
+        "terminal": true
+      }
+    ],
+    "edges": [
+      { "from": "triage", "to": "study" }, { "from": "study", "to": "done" }
+    ],
+    "routes": []
+  },
+  "cut_at": 4,
+  "price": 40,
+  "context": { "case": "hand-example-cut" }
+}

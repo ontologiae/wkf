@@ -1,0 +1,28 @@
+{
+  "graph": {
+    "name": "rand162",
+    "node_budget": 10,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [
+            { "error": "n0 failed" },
+            { "return": { "v": 0, "next": "n0", "price": 7 } },
+            { "return": { "v": 0 } }
+          ]
+        },
+        "max_cost": 18,
+        "start": true,
+        "terminal": true
+      }
+    ],
+    "edges": [],
+    "routes": []
+  },
+  "cut_at": 3,
+  "price": 0,
+  "context": { "case": "rand-162" }
+}

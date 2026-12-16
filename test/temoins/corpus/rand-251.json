@@ -1,0 +1,85 @@
+{
+  "graph": {
+    "name": "rand251",
+    "node_budget": 5,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [
+            { "raise": "n0 raised" },
+            { "return": { "v": 0, "next": "n3" } },
+            { "return": { "v": 0 } }
+          ]
+        },
+        "max_cost": 15,
+        "start": true
+      },
+      {
+        "name": "n1",
+        "handler": "scripted",
+        "config": {
+          "node": "n1",
+          "script": [
+            { "return": { "v": 1, "next": "n4", "price": 46 } },
+            { "return": { "v": 1, "failure": "reported" } },
+            { "return": { "v": 1, "next": 3 } }
+          ]
+        },
+        "max_cost": 15
+      },
+      {
+        "name": "n2",
+        "handler": "scripted",
+        "config": {
+          "node": "n2",
+          "script": [ { "return": { "v": 2 } }, { "error": "n2 failed" } ]
+        },
+        "max_cost": 10,
+        "on_failure": "divert",
+        "failure_target": "n4",
+        "on_resume": "rerun",
+        "terminal": true
+      },
+      {
+        "name": "n3",
+        "handler": "scripted",
+        "config": {
+          "node": "n3",
+          "script": [
+            { "return": { "v": 3, "price": 21 } },
+            { "return": { "v": 3 } },
+            { "return": { "v": 3, "next": "n4" } }
+          ]
+        },
+        "max_cost": 19,
+        "on_failure": "divert",
+        "failure_target": "n4",
+        "terminal": true
+      },
+      {
+        "name": "n4",
+        "handler": "scripted",
+        "config": {
+          "node": "n4",
+          "script": [
+            { "error": "n4 failed" },
+            { "return": { "v": 4 } },
+            { "return": { "v": 4, "next": "n0" } }
+          ]
+        },
+        "max_cost": 12,
+        "on_failure": "continue",
+        "on_resume": "rerun",
+        "terminal": true
+      }
+    ],
+    "edges": [ { "from": "n1", "to": "n2" } ],
+    "routes": []
+  },
+  "cut_at": 8,
+  "price": 14,
+  "context": { "case": "rand-251" }
+}

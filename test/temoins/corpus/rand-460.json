@@ -1,0 +1,243 @@
+{
+  "graph": {
+    "name": "rand460",
+    "node_budget": 12,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [
+            { "raise": "n0 raised" }, { "return": { "v": 0, "price": 51 } }
+          ]
+        },
+        "max_cost": 6,
+        "on_failure": "continue",
+        "start": true
+      },
+      {
+        "name": "n1",
+        "handler": "scripted",
+        "config": {
+          "node": "n1",
+          "script": [
+            { "return": { "v": 1, "suspend": "pause" } },
+            { "return": { "v": 1, "next": "n4", "suspend": "pause" } }
+          ]
+        },
+        "max_cost": 18,
+        "on_failure": "continue",
+        "terminal": true
+      },
+      {
+        "name": "n2",
+        "handler": "scripted",
+        "config": {
+          "node": "n2",
+          "script": [
+            { "return": { "v": 2, "next": "n12", "price": 29 } },
+            { "return": { "v": 2, "next": "n2" } }
+          ]
+        },
+        "max_cost": 18,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n3",
+        "handler": "scripted",
+        "config": {
+          "node": "n3",
+          "script": [ { "return": { "v": 3, "next": "n11" } } ]
+        },
+        "max_cost": 8
+      },
+      {
+        "name": "n4",
+        "handler": "scripted",
+        "config": {
+          "node": "n4",
+          "script": [
+            { "return": { "v": 4, "price": 16, "suspend": "pause" } },
+            { "return": { "v": 4, "next": "n8" } }
+          ]
+        },
+        "max_cost": 20,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n5",
+        "handler": "scripted",
+        "config": {
+          "node": "n5",
+          "script": [
+            {
+              "return": {
+                "v": 5,
+                "next": "n10",
+                "price": 33,
+                "suspend": "pause"
+              }
+            },
+            { "return": { "v": 5, "next": null } },
+            { "return": { "v": 5, "next": "n14" } }
+          ]
+        },
+        "max_cost": 11,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n6",
+        "handler": "scripted",
+        "config": {
+          "node": "n6",
+          "script": [
+            { "return": { "v": 6, "price": 56, "suspend": 1 } },
+            { "return": { "v": 6, "next": "n7", "price": 10 } },
+            { "return": { "v": 6, "suspend": "pause" } }
+          ]
+        },
+        "max_cost": 20,
+        "on_failure": "continue",
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n7",
+        "handler": "scripted",
+        "config": {
+          "node": "n7",
+          "script": [
+            { "return": { "v": 7 } },
+            { "return": { "v": 7 } },
+            { "return": { "v": 7 } }
+          ]
+        },
+        "max_cost": 17,
+        "on_failure": "divert",
+        "failure_target": "n12",
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n8",
+        "handler": "scripted",
+        "config": {
+          "node": "n8",
+          "script": [
+            { "return": { "v": 8, "price": 19, "suspend": "pause" } },
+            { "return": { "v": 8, "failure": 2 } }
+          ]
+        },
+        "max_cost": 12,
+        "on_failure": "continue"
+      },
+      {
+        "name": "n9",
+        "handler": "scripted",
+        "config": {
+          "node": "n9",
+          "script": [
+            { "return": { "v": 9, "price": 3 } },
+            { "return": { "v": 9, "next": "n11" } },
+            { "return": { "v": 9, "next": "n6" } }
+          ]
+        },
+        "max_cost": 10,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n10",
+        "handler": "scripted",
+        "config": {
+          "node": "n10",
+          "script": [ { "return": { "v": 10 } }, { "return": { "v": 10 } } ]
+        },
+        "max_cost": 14
+      },
+      {
+        "name": "n11",
+        "handler": "scripted",
+        "config": { "node": "n11", "script": [ { "return": { "v": 11 } } ] },
+        "max_cost": 2,
+        "on_resume": "rerun",
+        "terminal": true
+      },
+      {
+        "name": "n12",
+        "handler": "scripted",
+        "config": {
+          "node": "n12",
+          "script": [ { "return": { "v": 12, "suspend": "pause" } } ]
+        },
+        "max_cost": 19,
+        "terminal": true
+      },
+      {
+        "name": "n13",
+        "handler": "scripted",
+        "config": {
+          "node": "n13",
+          "script": [ { "return": { "v": 13 } }, { "error": "n13 failed" } ]
+        },
+        "max_cost": 3
+      },
+      {
+        "name": "n14",
+        "handler": "scripted",
+        "config": {
+          "node": "n14",
+          "script": [
+            { "return": { "v": 14, "suspend": "pause" } },
+            { "return": { "v": 14, "price": 46 } },
+            { "return": { "v": 14 } }
+          ]
+        },
+        "max_cost": 16,
+        "on_resume": "rerun",
+        "terminal": true
+      },
+      {
+        "name": "n15",
+        "handler": "scripted",
+        "config": {
+          "node": "n15",
+          "script": [
+            { "return": { "v": 15 } },
+            { "return": { "v": 15, "next": "n16" } },
+            { "return": { "v": 15, "next": "n16", "price": 50 } }
+          ]
+        },
+        "max_cost": 11,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n16",
+        "handler": "scripted",
+        "config": {
+          "node": "n16",
+          "script": [ { "return": { "v": 16, "next": 3, "price": 19 } } ]
+        },
+        "max_cost": 16,
+        "on_resume": "rerun",
+        "terminal": true
+      }
+    ],
+    "edges": [
+      { "from": "n0", "to": "n13" },
+      { "from": "n3", "to": "n9" },
+      { "from": "n5", "to": "n6" },
+      { "from": "n6", "to": "n10" },
+      { "from": "n8", "to": "n14" },
+      { "from": "n9", "to": "n12" },
+      { "from": "n10", "to": "n14" }
+    ],
+    "routes": [
+      { "from": "n4", "to": "n15" },
+      { "from": "n4", "to": "n5" },
+      { "from": "n4" },
+      { "from": "n9", "to": "n11" }
+    ]
+  },
+  "cut_at": 5,
+  "price": 4,
+  "context": { "case": "rand-460" }
+}

@@ -1,0 +1,186 @@
+== serialization
+{"name":"rand436","node_budget":12,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"n14"}}]},"max_cost":10,"on_failure":"continue","on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"failure":"reported"}}]},"max_cost":4,"on_failure":"divert","failure_target":"n14","on_resume":"rerun"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"return":{"v":2}}]},"max_cost":12,"on_failure":"divert","failure_target":"n3","on_resume":"rerun","terminal":true},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"suspend":"pause"}}]},"max_cost":8},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4}},{"return":{"v":4,"price":2}}]},"max_cost":14},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"return":{"v":5,"next":3}}]},"max_cost":12,"on_resume":"rerun"},{"name":"n6","handler":"scripted","config":{"node":"n6","script":[{"return":{"v":6,"next":"n15"}},{"return":{"v":6}}]},"max_cost":12,"on_resume":"rerun"},{"name":"n7","handler":"scripted","config":{"node":"n7","script":[{"return":{"v":7,"suspend":"pause"}},{"return":{"v":7,"next":"n16"}},{"return":{"v":7}}]},"max_cost":5,"on_resume":"rerun"},{"name":"n8","handler":"scripted","config":{"node":"n8","script":[{"return":{"v":8,"price":4}},{"return":{"v":8}}]},"max_cost":1,"on_resume":"rerun"},{"name":"n9","handler":"scripted","config":{"node":"n9","script":[{"return":{"v":9}}]},"max_cost":14,"on_resume":"rerun"},{"name":"n10","handler":"scripted","config":{"node":"n10","script":[{"return":{"v":10}},{"return":{"v":10,"price":57}},{"return":{"v":10,"failure":2}}]},"max_cost":1,"on_failure":"divert","failure_target":"n11"},{"name":"n11","handler":"scripted","config":{"node":"n11","script":[{"return":{"v":11,"next":"n16"}},{"return":{"v":11,"failure":"reported"}},{"return":{"v":11,"price":2}}]},"max_cost":11},{"name":"n12","handler":"scripted","config":{"node":"n12","script":[{"raise":"n12 raised"}]},"max_cost":13,"terminal":true},{"name":"n13","handler":"scripted","config":{"node":"n13","script":[{"return":{"v":13}},{"error":"n13 failed"},{"return":{"v":13,"price":4}}]},"max_cost":1,"on_resume":"rerun"},{"name":"n14","handler":"scripted","config":{"node":"n14","script":[{"return":{"v":14}},{"return":{"v":14}},{"error":"n14 failed"}]},"max_cost":18,"on_failure":"divert","failure_target":"n16","on_resume":"rerun"},{"name":"n15","handler":"scripted","config":{"node":"n15","script":[{"return":{"v":15}},{"return":{"v":15}},{"error":"n15 failed"}]},"max_cost":4},{"name":"n16","handler":"scripted","config":{"node":"n16","script":[{"return":{"v":16,"next":"n1","price":15,"failure":"reported"}},{"return":{"v":16,"next":"n8"}},{"error":"n16 failed"}]},"max_cost":15,"terminal":true}],"edges":[{"from":"n0","to":"n7"},{"from":"n3","to":"n5"},{"from":"n4","to":"n10"},{"from":"n5","to":"n6"},{"from":"n6","to":"n13"},{"from":"n8","to":"n11"},{"from":"n9","to":"n10"},{"from":"n10","to":"n16"},{"from":"n11","to":"n14"},{"from":"n13","to":"n15"},{"from":"n14","to":"n16"}],"routes":[{"from":"n3","to":"n15"},{"from":"n3","to":"n7"},{"from":"n8","to":"n16"},{"from":"n14","to":"n15"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n2": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n4": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n8": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n9": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n12": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: node "n1" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+warning: node "n7" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+warning: node "n15" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+== cost
+open_nodes: n7,n15
+from_start: 15 [lower]
+of_node n0: 15 [lower]
+of_node n1: 37 [lower]
+of_node n10: 45 [lower]
+of_node n11: 44 [lower]
+of_node n12: 13 [exact]
+of_node n13: 5 [lower]
+of_node n14: 33 [lower]
+of_node n15: 4 [lower]
+of_node n16: 15 [exact]
+of_node n2: 49 [lower]
+of_node n3: 37 [lower]
+of_node n4: 59 [lower]
+of_node n5: 29 [lower]
+of_node n6: 17 [lower]
+of_node n7: 5 [lower]
+of_node n8: 45 [lower]
+of_node n9: 59 [lower]
+steps_from n0: 2 [lower]
+steps_from n1: 3 [lower]
+steps_from n2: 6 [lower]
+steps_from n3: 5 [lower]
+steps_from n4: 5 [lower]
+steps_from n5: 4 [lower]
+steps_from n6: 3 [lower]
+steps_from n7: 1 [lower]
+steps_from n8: 4 [lower]
+steps_from n9: 5 [lower]
+steps_from n10: 4 [lower]
+steps_from n11: 3 [lower]
+steps_from n12: 1 [exact]
+steps_from n13: 2 [lower]
+steps_from n14: 2 [lower]
+steps_from n15: 1 [lower]
+steps_from n16: 1 [exact]
+verdict: the declared graph costs at least 15 against an announced price of 98, and no more can be said: nodes "n7", "n15" route at run time, so where it goes -- and what it costs -- is written down nowhere [lower]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand436";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 10",
+        style="dashed,bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 4", ];
+  "n10" [label="n10\nscripted\nmax_cost 1", ];
+  "n11" [label="n11\nscripted\nmax_cost 11", ];
+  "n12" [shape=box3d, label="n12\nscripted\nmax_cost 13", ];
+  "n13" [label="n13\nscripted\nmax_cost 1", ];
+  "n14" [label="n14\nscripted\nmax_cost 18", ];
+  "n15" [label="n15\nscripted\nmax_cost 4", ];
+  "n16" [shape=box3d, label="n16\nscripted\nmax_cost 15", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 12", ];
+  "n3" [label="n3\nscripted\nmax_cost 8", ];
+  "n4" [label="n4\nscripted\nmax_cost 14", ];
+  "n5" [label="n5\nscripted\nmax_cost 12", ];
+  "n6" [label="n6\nscripted\nmax_cost 12", ];
+  "n7" [label="n7\nscripted\nmax_cost 5", ];
+  "n8" [label="n8\nscripted\nmax_cost 1", ];
+  "n9" [label="n9\nscripted\nmax_cost 14", ];
+  
+  
+  "n0" -> "n7";
+  "n1" -> "n14" [fontsize=10, label="on failure", style="dashed", ];
+  "n10" -> "n11" [fontsize=10, label="on failure", style="dashed", ];
+  "n10" -> "n16";
+  "n11" -> "n14";
+  "n13" -> "n15";
+  "n14" -> "n15" [fontsize=10, label="route", style="dotted", ];
+  "n14" -> "n16";
+  "n14" -> "n16" [fontsize=10, label="on failure", style="dashed", ];
+  "n2" -> "n3" [fontsize=10, label="on failure", style="dashed", ];
+  "n3" -> "n15" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n5";
+  "n3" -> "n7" [fontsize=10, label="route", style="dotted", ];
+  "n4" -> "n10";
+  "n5" -> "n6";
+  "n6" -> "n13";
+  "n8" -> "n11";
+  "n8" -> "n16" [fontsize=10, label="route", style="dotted", ];
+  "n9" -> "n10";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-436 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line",
+        style="dashed,bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line", ];
+  "n10" [label="n10\nscripted\nmax_cost 1\nscripted here\na \"quoted\" line", ];
+  "n11" [label="n11\nscripted\nmax_cost 11\nscripted here\na \"quoted\" line",
+         ];
+  "n12" [shape=box3d,
+         label="n12\nscripted\nmax_cost 13\nscripted here\na \"quoted\" line",
+         ];
+  "n13" [label="n13\nscripted\nmax_cost 1\nscripted here\na \"quoted\" line", ];
+  "n14" [label="n14\nscripted\nmax_cost 18\nscripted here\na \"quoted\" line",
+         ];
+  "n15" [label="n15\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line", ];
+  "n16" [shape=box3d,
+         label="n16\nscripted\nmax_cost 15\nscripted here\na \"quoted\" line",
+         ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  "n3" [label="n3\nscripted\nmax_cost 8\nscripted here\na \"quoted\" line", ];
+  "n4" [label="n4\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line", ];
+  "n5" [label="n5\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  "n6" [label="n6\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  "n7" [label="n7\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line", ];
+  "n8" [label="n8\nscripted\nmax_cost 1\nscripted here\na \"quoted\" line", ];
+  "n9" [label="n9\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n7";
+  "n1" -> "n14" [fontsize=10, label="on failure", style="dashed", ];
+  "n10" -> "n11" [fontsize=10, label="on failure", style="dashed", ];
+  "n10" -> "n16";
+  "n11" -> "n14";
+  "n13" -> "n15";
+  "n14" -> "n15" [fontsize=10, label="route", style="dotted", ];
+  "n14" -> "n16";
+  "n14" -> "n16" [fontsize=10, label="on failure", style="dashed", ];
+  "n2" -> "n3" [fontsize=10, label="on failure", style="dashed", ];
+  "n3" -> "n15" [fontsize=10, label="route", style="dotted", ];
+  "n3" -> "n5";
+  "n3" -> "n7" [fontsize=10, label="route", style="dotted", ];
+  "n4" -> "n10";
+  "n5" -> "n6";
+  "n6" -> "n13";
+  "n8" -> "n11";
+  "n8" -> "n16" [fontsize=10, label="route", style="dotted", ];
+  "n9" -> "n10";
+  
+  }
+== scenario full
+event: info traversal of graph "rand436" started at node "n0"
+state: {"graph":"rand436","status":"ready","node":"n0","context":{"case":"rand-436"}}
+state: {"graph":"rand436","status":"running","node":"n0","visited":1,"context":{"case":"rand-436"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand436","status":"ready","node":"n14","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}}],"visited":1,"context":{"case":"rand-436"}}
+state: {"graph":"rand436","status":"running","node":"n14","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}}],"visited":2,"context":{"case":"rand-436"}}
+event: info node "n14" (scripted) started
+event: info node "n14" (scripted) returned
+state: {"graph":"rand436","status":"ready","node":"n16","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}},{"node":"n14","handler":"scripted","output":{"v":14}}],"visited":2,"context":{"case":"rand-436"}}
+state: {"graph":"rand436","status":"running","node":"n16","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}},{"node":"n14","handler":"scripted","output":{"v":14}}],"visited":3,"context":{"case":"rand-436"}}
+event: info node "n16" (scripted) started
+event: error node "n16" (scripted) failed: reported [on_failure: stop]
+event: error traversal interrupted at node "n16": reported
+state: {"graph":"rand436","status":"interrupted","node":"n16","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}},{"node":"n14","handler":"scripted","output":{"v":14}},{"node":"n16","handler":"scripted","output":{"v":16,"next":"n1","price":15,"failure":"reported"},"failure":"reported"}],"visited":3,"context":{"case":"rand-436"},"reason":"reported"}
+outcome: interrupted at "n16" (reported) after n0 -> n14 -> n16
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}},{"node":"n14","handler":"scripted","output":{"v":14}},{"node":"n16","handler":"scripted","output":{"v":16,"next":"n1","price":15,"failure":"reported"},"failure":"reported"}]
+== scenario cut 12
+event: info traversal of graph "rand436" started at node "n0"
+state: {"graph":"rand436","status":"ready","node":"n0","context":{"case":"rand-436"}}
+state: {"graph":"rand436","status":"running","node":"n0","visited":1,"context":{"case":"rand-436"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand436","status":"ready","node":"n14","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}}],"visited":1,"context":{"case":"rand-436"}}
+state: {"graph":"rand436","status":"running","node":"n14","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}}],"visited":2,"context":{"case":"rand-436"}}
+event: info node "n14" (scripted) started
+event: info node "n14" (scripted) returned
+state: {"graph":"rand436","status":"ready","node":"n16","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}},{"node":"n14","handler":"scripted","output":{"v":14}}],"visited":2,"context":{"case":"rand-436"}}
+state: {"graph":"rand436","status":"running","node":"n16","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}},{"node":"n14","handler":"scripted","output":{"v":14}}],"visited":3,"context":{"case":"rand-436"}}
+event: info node "n16" (scripted) started
+event: error node "n16" (scripted) failed: reported [on_failure: stop]
+event: error traversal interrupted at node "n16": reported
+state: {"graph":"rand436","status":"interrupted","node":"n16","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}},{"node":"n14","handler":"scripted","output":{"v":14}},{"node":"n16","handler":"scripted","output":{"v":16,"next":"n1","price":15,"failure":"reported"},"failure":"reported"}],"visited":3,"context":{"case":"rand-436"},"reason":"reported"}
+outcome: interrupted at "n16" (reported) after n0 -> n14 -> n16
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n14"}},{"node":"n14","handler":"scripted","output":{"v":14}},{"node":"n16","handler":"scripted","output":{"v":16,"next":"n1","price":15,"failure":"reported"},"failure":"reported"}]

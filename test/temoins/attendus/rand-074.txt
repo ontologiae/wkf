@@ -1,0 +1,58 @@
+== serialization
+{"name":"rand74","node_budget":24,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"ghost","price":35,"failure":2}},{"return":{"v":0,"suspend":"pause"}},{"return":{"v":0,"next":"n0"}}]},"max_cost":12,"start":true,"terminal":true}]}
+== load
+== cost
+open_nodes: 
+from_start: 12 [exact]
+of_node n0: 12 [exact]
+steps_from n0: 1 [exact]
+verdict: most expensive path costs 12, which is more than the announced price of 11: at least one traversal is sold at a loss [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand74";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 12",
+        style="bold", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-074 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "rand74" started at node "n0"
+state: {"graph":"rand74","status":"ready","node":"n0","context":{"case":"rand-074"}}
+state: {"graph":"rand74","status":"running","node":"n0","visited":1,"context":{"case":"rand-074"}}
+event: info node "n0" (scripted) started
+event: error traversal interrupted at node "n0": reserved field "failure" is 2, and a string was expected
+state: {"graph":"rand74","status":"interrupted","node":"n0","visited":1,"context":{"case":"rand-074"},"reason":"reserved field \"failure\" is 2, and a string was expected"}
+outcome: interrupted at "n0" (reserved field "failure" is 2, and a string was expected) after 
+trail: []
+== scenario cut 2
+event: info traversal of graph "rand74" started at node "n0"
+state: {"graph":"rand74","status":"ready","node":"n0","context":{"case":"rand-074"}}
+state(refused): {"graph":"rand74","status":"running","node":"n0","visited":1,"context":{"case":"rand-074"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []
+resume 1 from ready
+event: info traversal of graph "rand74" resumed at node "n0", which had not started
+state: {"graph":"rand74","status":"ready","node":"n0","context":{"case":"rand-074"}}
+state: {"graph":"rand74","status":"running","node":"n0","visited":1,"context":{"case":"rand-074"}}
+event: info node "n0" (scripted) started
+event: error traversal interrupted at node "n0": reserved field "failure" is 2, and a string was expected
+state: {"graph":"rand74","status":"interrupted","node":"n0","visited":1,"context":{"case":"rand-074"},"reason":"reserved field \"failure\" is 2, and a string was expected"}
+outcome: interrupted at "n0" (reserved field "failure" is 2, and a string was expected) after 
+trail: []

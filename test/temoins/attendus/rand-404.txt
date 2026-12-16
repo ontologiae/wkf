@@ -1,0 +1,63 @@
+== serialization
+{"name":"rand404","node_budget":21,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"price":42}}]},"max_cost":10,"start":true,"terminal":true}]}
+== load
+== cost
+open_nodes: 
+from_start: 10 [exact]
+of_node n0: 10 [exact]
+steps_from n0: 1 [exact]
+verdict: most expensive path costs 10, announced price is 20 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand404";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 10",
+        style="bold", ];
+  
+  
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-404 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 10\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  
+  
+  
+  }
+== scenario full
+event: info traversal of graph "rand404" started at node "n0"
+state: {"graph":"rand404","status":"ready","node":"n0","context":{"case":"rand-404"}}
+state: {"graph":"rand404","status":"running","node":"n0","visited":1,"context":{"case":"rand-404"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 42
+event: info traversal completed after 1 node(s), price 42
+state: {"graph":"rand404","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":42}}],"price":42,"visited":1,"context":{"case":"rand-404"}}
+outcome: completed through n0, price 42
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":42}}]
+== scenario cut 3
+event: info traversal of graph "rand404" started at node "n0"
+state: {"graph":"rand404","status":"ready","node":"n0","context":{"case":"rand-404"}}
+state: {"graph":"rand404","status":"running","node":"n0","visited":1,"context":{"case":"rand-404"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 42
+event: info traversal completed after 1 node(s), price 42
+state(refused): {"graph":"rand404","status":"completed","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":42}}],"price":42,"visited":1,"context":{"case":"rand-404"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":42}}]
+resume 1 from running
+event: info traversal of graph "rand404" resumed at node "n0", which was in flight when it was cut
+event: error node "n0" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "n0": the node was in flight when the traversal was cut
+state: {"graph":"rand404","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":1,"context":{"case":"rand-404"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "n0" (the node was in flight when the traversal was cut) after n0
+trail: [{"node":"n0","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

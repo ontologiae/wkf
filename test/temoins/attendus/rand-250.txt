@@ -1,0 +1,66 @@
+== serialization
+{"name":"rand250","node_budget":29,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":3}}]},"max_cost":2,"on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"next":"n0"}},{"return":{"v":1,"next":"n0"}},{"return":{"v":1,"next":"n0"}}]},"max_cost":17,"terminal":true}],"edges":[{"from":"n0","to":"n1"}],"routes":[{"from":"n0","to":"n1"}]}
+== load
+== cost
+open_nodes: 
+from_start: 19 [exact]
+of_node n0: 19 [exact]
+of_node n1: 17 [exact]
+steps_from n0: 2 [exact]
+steps_from n1: 1 [exact]
+verdict: most expensive path costs 19, announced price is 58 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand250";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 2", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 17", ];
+  
+  
+  "n0" -> "n1";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-250 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 17\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  
+  }
+== scenario full
+event: info traversal of graph "rand250" started at node "n0"
+state: {"graph":"rand250","status":"ready","node":"n0","context":{"case":"rand-250"}}
+state: {"graph":"rand250","status":"running","node":"n0","visited":1,"context":{"case":"rand-250"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: error traversal interrupted at node "n0": reserved field "next" is 3, and a node name or null was expected
+state: {"graph":"rand250","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":3}}],"visited":1,"context":{"case":"rand-250"},"reason":"reserved field \"next\" is 3, and a node name or null was expected"}
+outcome: interrupted at "n0" (reserved field "next" is 3, and a node name or null was expected) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":3}}]
+== scenario cut 2
+event: info traversal of graph "rand250" started at node "n0"
+state: {"graph":"rand250","status":"ready","node":"n0","context":{"case":"rand-250"}}
+state(refused): {"graph":"rand250","status":"running","node":"n0","visited":1,"context":{"case":"rand-250"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []
+resume 1 from ready
+event: info traversal of graph "rand250" resumed at node "n0", which had not started
+state: {"graph":"rand250","status":"ready","node":"n0","context":{"case":"rand-250"}}
+state: {"graph":"rand250","status":"running","node":"n0","visited":1,"context":{"case":"rand-250"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: error traversal interrupted at node "n0": reserved field "next" is 3, and a node name or null was expected
+state: {"graph":"rand250","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":3}}],"visited":1,"context":{"case":"rand-250"},"reason":"reserved field \"next\" is 3, and a node name or null was expected"}
+outcome: interrupted at "n0" (reserved field "next" is 3, and a node name or null was expected) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":3}}]

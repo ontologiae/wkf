@@ -1,0 +1,88 @@
+== serialization
+{"name":"rand102","node_budget":14,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"price":50}},{"return":{"v":0,"next":"n4","price":9}},{"raise":"n0 raised"}]},"max_cost":13,"start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}}]},"max_cost":2},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2,"next":"n3"}},{"return":{"v":2,"next":"n5"}}]},"max_cost":7,"on_failure":"divert","failure_target":"n4","on_resume":"rerun","terminal":true},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"suspend":"pause"}}]},"max_cost":11,"on_resume":"rerun"},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4,"price":0}},{"return":{"v":4,"next":"n5"}}]},"max_cost":16},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"return":{"v":5}},{"return":{"v":5,"next":"n2"}}]},"max_cost":5,"terminal":true}],"edges":[{"from":"n1","to":"n2"}],"routes":[{"from":"n0","to":"n4"},{"from":"n1","to":"n2"},{"from":"n1","to":"n4"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n3": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n5": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: node "n3" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+warning: node "n4" is not terminal and has no outgoing edge: unless its handler names a successor, a traversal ends there as interrupted
+== cost
+open_nodes: n4
+from_start: 29 [lower]
+of_node n0: 29 [lower]
+of_node n1: 25 [lower]
+of_node n2: 23 [lower]
+of_node n3: 11 [lower]
+of_node n4: 16 [lower]
+of_node n5: 5 [exact]
+steps_from n0: 2 [lower]
+steps_from n1: 3 [lower]
+steps_from n2: 2 [lower]
+steps_from n3: 1 [lower]
+steps_from n4: 1 [lower]
+steps_from n5: 1 [exact]
+verdict: the declared graph costs at least 29 against an announced price of 55, and no more can be said: node "n4" routes at run time, so where it goes -- and what it costs -- is written down nowhere [lower]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand102";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 13", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 2", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 7", ];
+  "n3" [label="n3\nscripted\nmax_cost 11", ];
+  "n4" [label="n4\nscripted\nmax_cost 16", ];
+  "n5" [shape=box3d, label="n5\nscripted\nmax_cost 5", ];
+  
+  
+  "n0" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n2";
+  "n1" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n4" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-102 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 13\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 7\nscripted here\na \"quoted\" line", ];
+  "n3" [label="n3\nscripted\nmax_cost 11\nscripted here\na \"quoted\" line", ];
+  "n4" [label="n4\nscripted\nmax_cost 16\nscripted here\na \"quoted\" line", ];
+  "n5" [shape=box3d,
+        label="n5\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n2";
+  "n1" -> "n4" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n4" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand102" started at node "n0"
+state: {"graph":"rand102","status":"ready","node":"n0","context":{"case":"rand-102"}}
+state: {"graph":"rand102","status":"running","node":"n0","visited":1,"context":{"case":"rand-102"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 50
+event: error traversal interrupted at node "n0": the node is not terminal, has no outgoing edge, and its handler named no successor
+state: {"graph":"rand102","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":50}}],"price":50,"visited":1,"context":{"case":"rand-102"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "n0" (the node is not terminal, has no outgoing edge, and its handler named no successor) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":50}}]
+== scenario cut 6
+event: info traversal of graph "rand102" started at node "n0"
+state: {"graph":"rand102","status":"ready","node":"n0","context":{"case":"rand-102"}}
+state: {"graph":"rand102","status":"running","node":"n0","visited":1,"context":{"case":"rand-102"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 50
+event: error traversal interrupted at node "n0": the node is not terminal, has no outgoing edge, and its handler named no successor
+state: {"graph":"rand102","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":50}}],"price":50,"visited":1,"context":{"case":"rand-102"},"reason":"the node is not terminal, has no outgoing edge, and its handler named no successor"}
+outcome: interrupted at "n0" (the node is not terminal, has no outgoing edge, and its handler named no successor) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":50}}]

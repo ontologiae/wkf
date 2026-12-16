@@ -1,0 +1,4 @@
+== serialization
+{"name":"g","node_budget":20,"nodes":[{"name":"a","handler":"scripted","config":{"node":"a","script":[{"return":{}}]},"start":true,"terminal":true},{"name":"a","handler":"scripted","config":{"node":"a","script":[{"return":{}}]},"terminal":true}]}
+== load
+error: two nodes are named "a"

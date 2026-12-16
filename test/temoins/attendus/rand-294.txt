@@ -1,0 +1,84 @@
+== serialization
+{"name":"rand294","node_budget":18,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"n1"}},{"return":{"v":0,"next":"n1"}},{"return":{"v":0,"price":46}}]},"max_cost":13,"on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"next":"n2"}},{"return":{"v":1}}]},"max_cost":15},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"raise":"n2 raised"},{"return":{"v":2}},{"return":{"v":2,"price":57}}]},"max_cost":14,"on_resume":"rerun","terminal":true}],"edges":[{"from":"n0","to":"n1"},{"from":"n1","to":"n2"}],"routes":[{"from":"n1","to":"n2"}]}
+== load
+== cost
+open_nodes: 
+from_start: 42 [exact]
+of_node n0: 42 [exact]
+of_node n1: 29 [exact]
+of_node n2: 14 [exact]
+steps_from n0: 3 [exact]
+steps_from n1: 2 [exact]
+steps_from n2: 1 [exact]
+verdict: most expensive path costs 42, which is more than the announced price of 5: at least one traversal is sold at a loss [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand294";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 13", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 15", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 14", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "n2";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-294 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 13\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 15\nscripted here\na \"quoted\" line", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  "n1" -> "n2";
+  
+  }
+== scenario full
+event: info traversal of graph "rand294" started at node "n0"
+state: {"graph":"rand294","status":"ready","node":"n0","context":{"case":"rand-294"}}
+state: {"graph":"rand294","status":"running","node":"n0","visited":1,"context":{"case":"rand-294"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand294","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}],"visited":1,"context":{"case":"rand-294"}}
+state: {"graph":"rand294","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}],"visited":2,"context":{"case":"rand-294"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+state: {"graph":"rand294","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}}],"visited":2,"context":{"case":"rand-294"}}
+state: {"graph":"rand294","status":"running","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}}],"visited":3,"context":{"case":"rand-294"}}
+event: info node "n2" (scripted) started
+event: error node "n2" (scripted) failed: Failure("n2 raised") [on_failure: stop]
+event: error traversal interrupted at node "n2": Failure("n2 raised")
+state: {"graph":"rand294","status":"interrupted","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}},{"node":"n2","handler":"scripted","failure":"Failure(\"n2 raised\")"}],"visited":3,"context":{"case":"rand-294"},"reason":"Failure(\"n2 raised\")"}
+outcome: interrupted at "n2" (Failure("n2 raised")) after n0 -> n1 -> n2
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}},{"node":"n2","handler":"scripted","failure":"Failure(\"n2 raised\")"}]
+== scenario cut 5
+event: info traversal of graph "rand294" started at node "n0"
+state: {"graph":"rand294","status":"ready","node":"n0","context":{"case":"rand-294"}}
+state: {"graph":"rand294","status":"running","node":"n0","visited":1,"context":{"case":"rand-294"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+state: {"graph":"rand294","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}],"visited":1,"context":{"case":"rand-294"}}
+state: {"graph":"rand294","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}}],"visited":2,"context":{"case":"rand-294"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+state(refused): {"graph":"rand294","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}}],"visited":2,"context":{"case":"rand-294"}}
+event: error the checkpoint at node "n2" was refused: the service was cut
+event: error traversal interrupted at node "n2": checkpoint refused: the service was cut
+outcome: interrupted at "n2" (checkpoint refused: the service was cut) after n0 -> n1
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}}]
+resume 1 from running
+event: info traversal of graph "rand294" resumed at node "n1", which was in flight when it was cut
+event: error node "n1" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "n1": the node was in flight when the traversal was cut
+state: {"graph":"rand294","status":"interrupted","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}},{"node":"n1","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"visited":2,"context":{"case":"rand-294"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "n1" (the node was in flight when the traversal was cut) after n0 -> n1
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n1"}},{"node":"n1","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

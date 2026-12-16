@@ -1,0 +1,4 @@
+== serialization
+{"name":"g","node_budget":20,"nodes":[{"name":"a","handler":"scripted","config":{"node":"a","script":[{"return":{}}]},"on_failure":"divert","start":true,"terminal":true}]}
+== load
+error: node "a" is set to divert on failure but names no failure_target

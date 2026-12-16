@@ -1,0 +1,77 @@
+== serialization
+{"name":"rand223","node_budget":10,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"failure":2}},{"return":{"v":0}},{"return":{"v":0,"next":"n2","failure":"reported"}}]},"max_cost":5,"on_failure":"divert","failure_target":"n1","on_resume":"rerun","start":true,"terminal":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"next":"n2","price":34}},{"return":{"v":1,"next":"ghost"}},{"return":{"v":1}}]},"max_cost":6},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"return":{"v":2,"suspend":"pause"}},{"return":{"v":2}}]},"max_cost":11,"on_resume":"rerun","terminal":true}],"edges":[{"from":"n1","to":"n2"}],"routes":[{"from":"n1","to":"n2"},{"from":"n1"}]}
+== load
+== cost
+open_nodes: 
+from_start: 22 [exact]
+of_node n0: 22 [exact]
+of_node n1: 17 [exact]
+of_node n2: 11 [exact]
+steps_from n0: 3 [exact]
+steps_from n1: 2 [exact]
+steps_from n2: 1 [exact]
+verdict: most expensive path costs 22, announced price is 83 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand223";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=box3d, shape=doublecircle, label="n0\nscripted\nmax_cost 5",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 6", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 11", ];
+  
+  
+  "n0" -> "n1" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n2";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-223 drawn";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=box3d, shape=doublecircle,
+        label="n0\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 11\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n2";
+  
+  }
+== scenario full
+event: info traversal of graph "rand223" started at node "n0"
+state: {"graph":"rand223","status":"ready","node":"n0","context":{"case":"rand-223"}}
+state: {"graph":"rand223","status":"running","node":"n0","visited":1,"context":{"case":"rand-223"}}
+event: info node "n0" (scripted) started
+event: error traversal interrupted at node "n0": reserved field "failure" is 2, and a string was expected
+state: {"graph":"rand223","status":"interrupted","node":"n0","visited":1,"context":{"case":"rand-223"},"reason":"reserved field \"failure\" is 2, and a string was expected"}
+outcome: interrupted at "n0" (reserved field "failure" is 2, and a string was expected) after 
+trail: []
+== scenario cut 2
+event: info traversal of graph "rand223" started at node "n0"
+state: {"graph":"rand223","status":"ready","node":"n0","context":{"case":"rand-223"}}
+state(refused): {"graph":"rand223","status":"running","node":"n0","visited":1,"context":{"case":"rand-223"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []
+resume 1 from ready
+event: info traversal of graph "rand223" resumed at node "n0", which had not started
+state: {"graph":"rand223","status":"ready","node":"n0","context":{"case":"rand-223"}}
+state: {"graph":"rand223","status":"running","node":"n0","visited":1,"context":{"case":"rand-223"}}
+event: info node "n0" (scripted) started
+event: error traversal interrupted at node "n0": reserved field "failure" is 2, and a string was expected
+state: {"graph":"rand223","status":"interrupted","node":"n0","visited":1,"context":{"case":"rand-223"},"reason":"reserved field \"failure\" is 2, and a string was expected"}
+outcome: interrupted at "n0" (reserved field "failure" is 2, and a string was expected) after 
+trail: []

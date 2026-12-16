@@ -1,0 +1,90 @@
+== serialization
+{"name":"rand84","node_budget":13,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"price":29,"suspend":"pause"}},{"return":{"v":0,"price":5}},{"return":{"v":0,"next":null}}]},"on_failure":"divert","failure_target":"n1","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"next":"n2"}},{"return":{"v":1,"price":6}}]},"max_cost":20,"on_failure":"divert","failure_target":"n2","terminal":true},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2}},{"error":"n2 failed"},{"return":{"v":2,"next":"n1","price":21}}]},"max_cost":2,"terminal":true}],"edges":[{"from":"n0","to":"n1"}]}
+== load
+== cost
+open_nodes: 
+from_start: 22 [exact]
+of_node n0: 22 [exact]
+of_node n1: 22 [exact]
+of_node n2: 2 [exact]
+steps_from n0: 3 [exact]
+steps_from n1: 2 [exact]
+steps_from n2: 1 [exact]
+verdict: most expensive path costs 22, which is more than the announced price of 16: at least one traversal is sold at a loss [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand84";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 20", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 2", ];
+  
+  
+  "n0" -> "n1";
+  "n0" -> "n1" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-084 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nscripted here\na \"quoted\" line", style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 20\nscripted here\na \"quoted\" line", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n1";
+  "n0" -> "n1" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand84" started at node "n0"
+state: {"graph":"rand84","status":"ready","node":"n0","context":{"case":"rand-084"}}
+state: {"graph":"rand84","status":"running","node":"n0","visited":1,"context":{"case":"rand-084"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 29
+state: {"graph":"rand84","status":"suspended","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}}],"price":29,"visited":1,"context":{"case":"rand-084"},"reason":"pause"}
+event: info traversal suspended after node "n0", to resume at "n1": pause
+outcome: suspended before "n1" (pause) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}}]
+resume 1 from suspended
+event: info traversal of graph "rand84" resumed at node "n1", which had not started
+state: {"graph":"rand84","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}}],"price":29,"visited":1,"context":{"case":"rand-084"}}
+state: {"graph":"rand84","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}}],"price":29,"visited":2,"context":{"case":"rand-084"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+event: warning terminal node "n1" named "n2" as its successor; the traversal ends here anyway
+event: info traversal completed after 2 node(s), price 29
+state: {"graph":"rand84","status":"completed","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}}],"price":29,"visited":2,"context":{"case":"rand-084"}}
+outcome: completed through n0 -> n1, price 29
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}}]
+== scenario cut 7
+event: info traversal of graph "rand84" started at node "n0"
+state: {"graph":"rand84","status":"ready","node":"n0","context":{"case":"rand-084"}}
+state: {"graph":"rand84","status":"running","node":"n0","visited":1,"context":{"case":"rand-084"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 29
+state: {"graph":"rand84","status":"suspended","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}}],"price":29,"visited":1,"context":{"case":"rand-084"},"reason":"pause"}
+event: info traversal suspended after node "n0", to resume at "n1": pause
+outcome: suspended before "n1" (pause) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}}]
+resume 1 from suspended
+event: info traversal of graph "rand84" resumed at node "n1", which had not started
+state: {"graph":"rand84","status":"ready","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}}],"price":29,"visited":1,"context":{"case":"rand-084"}}
+state: {"graph":"rand84","status":"running","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}}],"price":29,"visited":2,"context":{"case":"rand-084"}}
+event: info node "n1" (scripted) started
+event: info node "n1" (scripted) returned
+event: warning terminal node "n1" named "n2" as its successor; the traversal ends here anyway
+event: info traversal completed after 2 node(s), price 29
+state: {"graph":"rand84","status":"completed","node":"n1","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}}],"price":29,"visited":2,"context":{"case":"rand-084"}}
+outcome: completed through n0 -> n1, price 29
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":29,"suspend":"pause"}},{"node":"n1","handler":"scripted","output":{"v":1,"next":"n2"}}]

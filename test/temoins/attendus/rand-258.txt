@@ -1,0 +1,82 @@
+== serialization
+{"name":"rand258","node_budget":21,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"price":8}},{"return":{"v":0}}]},"max_cost":7,"on_failure":"continue","on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"price":56}}]},"max_cost":20,"on_resume":"rerun","terminal":true},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"error":"n2 failed"}]},"max_cost":11,"terminal":true}],"edges":[{"from":"n0","to":"n2"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 18 [exact]
+of_node n0: 18 [exact]
+of_node n1: 20 [exact]
+of_node n2: 11 [exact]
+steps_from n0: 2 [exact]
+steps_from n1: 1 [exact]
+steps_from n2: 1 [exact]
+verdict: most expensive path costs 18, announced price is 49 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand258";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 7",
+        style="dashed,bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 20", ];
+  "n2" [shape=box3d, label="n2\nscripted\nmax_cost 11", ];
+  
+  
+  "n0" -> "n2";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-258 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 7\nscripted here\na \"quoted\" line",
+        style="dashed,bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 20\nscripted here\na \"quoted\" line", ];
+  "n2" [shape=box3d,
+        label="n2\nscripted\nmax_cost 11\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n2";
+  
+  }
+== scenario full
+event: info traversal of graph "rand258" started at node "n0"
+state: {"graph":"rand258","status":"ready","node":"n0","context":{"case":"rand-258"}}
+state: {"graph":"rand258","status":"running","node":"n0","visited":1,"context":{"case":"rand-258"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 8
+state: {"graph":"rand258","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":8}}],"price":8,"visited":1,"context":{"case":"rand-258"}}
+state: {"graph":"rand258","status":"running","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":8}}],"price":8,"visited":2,"context":{"case":"rand-258"}}
+event: info node "n2" (scripted) started
+event: error node "n2" (scripted) failed: n2 failed [on_failure: stop]
+event: error traversal interrupted at node "n2": n2 failed
+state: {"graph":"rand258","status":"interrupted","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":8}},{"node":"n2","handler":"scripted","failure":"n2 failed"}],"price":8,"visited":2,"context":{"case":"rand-258"},"reason":"n2 failed"}
+outcome: interrupted at "n2" (n2 failed) after n0 -> n2
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":8}},{"node":"n2","handler":"scripted","failure":"n2 failed"}]
+== scenario cut 5
+event: info traversal of graph "rand258" started at node "n0"
+state: {"graph":"rand258","status":"ready","node":"n0","context":{"case":"rand-258"}}
+state: {"graph":"rand258","status":"running","node":"n0","visited":1,"context":{"case":"rand-258"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: info node "n0" set the price to 8
+state: {"graph":"rand258","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":8}}],"price":8,"visited":1,"context":{"case":"rand-258"}}
+state: {"graph":"rand258","status":"running","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":8}}],"price":8,"visited":2,"context":{"case":"rand-258"}}
+event: info node "n2" (scripted) started
+event: error node "n2" (scripted) failed: n2 failed [on_failure: stop]
+event: error traversal interrupted at node "n2": n2 failed
+state(refused): {"graph":"rand258","status":"interrupted","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":8}},{"node":"n2","handler":"scripted","failure":"n2 failed"}],"price":8,"visited":2,"context":{"case":"rand-258"},"reason":"n2 failed"}
+outcome: interrupted at "n2" (n2 failed) after n0 -> n2
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":8}},{"node":"n2","handler":"scripted","failure":"n2 failed"}]
+resume 1 from running
+event: info traversal of graph "rand258" resumed at node "n2", which was in flight when it was cut
+event: error node "n2" (scripted) failed: the node was in flight when the traversal was cut [on_failure: stop]
+event: error traversal interrupted at node "n2": the node was in flight when the traversal was cut
+state: {"graph":"rand258","status":"interrupted","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"price":8}},{"node":"n2","handler":"scripted","failure":"the node was in flight when the traversal was cut"}],"price":8,"visited":2,"context":{"case":"rand-258"},"reason":"the node was in flight when the traversal was cut"}
+outcome: interrupted at "n2" (the node was in flight when the traversal was cut) after n0 -> n2
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"price":8}},{"node":"n2","handler":"scripted","failure":"the node was in flight when the traversal was cut"}]

@@ -1,0 +1,71 @@
+== serialization
+{"name":"rand478","node_budget":25,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":"n0"}}]},"max_cost":17,"on_resume":"rerun","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1}}]},"max_cost":2,"terminal":true},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"error":"n2 failed"},{"return":{"v":2,"price":12}},{"return":{"v":2,"next":"n3"}}]},"max_cost":5,"on_failure":"continue"},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"next":"n1"}},{"return":{"v":3}}]},"max_cost":6,"on_failure":"continue","terminal":true}],"edges":[{"from":"n2","to":"n3"}],"routes":[{"from":"n0","to":"n2"},{"from":"n0","to":"n3"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 28 [exact]
+of_node n0: 28 [exact]
+of_node n1: 2 [exact]
+of_node n2: 11 [exact]
+of_node n3: 6 [exact]
+steps_from n0: 3 [exact]
+steps_from n1: 1 [exact]
+steps_from n2: 2 [exact]
+steps_from n3: 1 [exact]
+verdict: most expensive path costs 28, which is more than the announced price of 1: at least one traversal is sold at a loss [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand478";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 17", style="bold", ];
+  "n1" [shape=box3d, label="n1\nscripted\nmax_cost 2", ];
+  "n2" [label="n2\nscripted\nmax_cost 5", style="dashed", ];
+  "n3" [shape=box3d, label="n3\nscripted\nmax_cost 6", style="dashed", ];
+  
+  
+  "n0" -> "n2" [fontsize=10, label="route", style="dotted", ];
+  "n0" -> "n3" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n3";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-478 drawn";
+  node [shape=box, style="rounded", ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 17\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [shape=box3d,
+        label="n1\nscripted\nmax_cost 2\nscripted here\na \"quoted\" line", ];
+  "n2" [label="n2\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n3" [shape=box3d,
+        label="n3\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  
+  
+  "n0" -> "n2" [fontsize=10, label="route", style="dotted", ];
+  "n0" -> "n3" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n3";
+  
+  }
+== scenario full
+event: info traversal of graph "rand478" started at node "n0"
+state: {"graph":"rand478","status":"ready","node":"n0","context":{"case":"rand-478"}}
+state: {"graph":"rand478","status":"running","node":"n0","visited":1,"context":{"case":"rand-478"}}
+event: info node "n0" (scripted) started
+event: info node "n0" (scripted) returned
+event: error traversal interrupted at node "n0": the node named "n0" as its successor, which is neither its declared edge nor one of its declared routes ("n2", "n3")
+state: {"graph":"rand478","status":"interrupted","node":"n0","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}],"visited":1,"context":{"case":"rand-478"},"reason":"the node named \"n0\" as its successor, which is neither its declared edge nor one of its declared routes (\"n2\", \"n3\")"}
+outcome: interrupted at "n0" (the node named "n0" as its successor, which is neither its declared edge nor one of its declared routes ("n2", "n3")) after n0
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":"n0"}}]
+== scenario cut 1
+event: info traversal of graph "rand478" started at node "n0"
+state(refused): {"graph":"rand478","status":"ready","node":"n0","context":{"case":"rand-478"}}
+event: error the checkpoint at node "n0" was refused: the service was cut
+event: error traversal interrupted at node "n0": checkpoint refused: the service was cut
+outcome: interrupted at "n0" (checkpoint refused: the service was cut) after 
+trail: []

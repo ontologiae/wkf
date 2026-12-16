@@ -1,0 +1,90 @@
+== serialization
+{"name":"one_turn","node_budget":20,"nodes":[{"name":"triage","handler":"work","config":{"node":"triage","script":[{"return":{"price":40}}]},"max_cost":1,"start":true},{"name":"study","handler":"work","config":{"node":"study","script":[{"return":{"wrote":"x"}}]},"max_cost":25,"on_resume":"rerun"},{"name":"done","handler":"work","config":{"node":"done","script":[{"return":{}}]},"terminal":true}],"edges":[{"from":"triage","to":"study"},{"from":"study","to":"done"}]}
+== load
+== cost
+open_nodes: 
+from_start: 26 [exact]
+of_node done: 0 [exact]
+of_node study: 25 [exact]
+of_node triage: 26 [exact]
+steps_from triage: 3 [exact]
+steps_from study: 2 [exact]
+steps_from done: 1 [exact]
+verdict: most expensive path costs 26, announced price is 40 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="one_turn";
+  node [shape=box, style="rounded", ];
+  "done" [shape=box3d, label="done\nwork", ];
+  "study" [label="study\nwork\nmax_cost 25", ];
+  "triage" [shape=doublecircle, label="triage\nwork\nmax_cost 1",
+            style="bold", ];
+  
+  
+  "study" -> "done";
+  "triage" -> "study";
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="hand-example-cut drawn";
+  node [shape=box, style="rounded", ];
+  "done" [shape=box3d, label="done\nwork\nwork here\na \"quoted\" line", ];
+  "study" [label="study\nwork\nmax_cost 25\nwork here\na \"quoted\" line", ];
+  "triage" [shape=doublecircle,
+            label="triage\nwork\nmax_cost 1\nwork here\na \"quoted\" line",
+            style="bold", ];
+  
+  
+  "study" -> "done";
+  "triage" -> "study";
+  
+  }
+== scenario full
+event: info traversal of graph "one_turn" started at node "triage"
+state: {"graph":"one_turn","status":"ready","node":"triage","context":{"case":"hand-example-cut"}}
+state: {"graph":"one_turn","status":"running","node":"triage","visited":1,"context":{"case":"hand-example-cut"}}
+event: info node "triage" (work) started
+event: info node "triage" (work) returned
+event: info node "triage" set the price to 40
+state: {"graph":"one_turn","status":"ready","node":"study","trail":[{"node":"triage","handler":"work","output":{"price":40}}],"price":40,"visited":1,"context":{"case":"hand-example-cut"}}
+state: {"graph":"one_turn","status":"running","node":"study","trail":[{"node":"triage","handler":"work","output":{"price":40}}],"price":40,"visited":2,"context":{"case":"hand-example-cut"}}
+event: info node "study" (work) started
+event: info node "study" (work) returned
+state: {"graph":"one_turn","status":"ready","node":"done","trail":[{"node":"triage","handler":"work","output":{"price":40}},{"node":"study","handler":"work","output":{"wrote":"x"}}],"price":40,"visited":2,"context":{"case":"hand-example-cut"}}
+state: {"graph":"one_turn","status":"running","node":"done","trail":[{"node":"triage","handler":"work","output":{"price":40}},{"node":"study","handler":"work","output":{"wrote":"x"}}],"price":40,"visited":3,"context":{"case":"hand-example-cut"}}
+event: info node "done" (work) started
+event: info node "done" (work) returned
+event: info traversal completed after 3 node(s), price 40
+state: {"graph":"one_turn","status":"completed","node":"done","trail":[{"node":"triage","handler":"work","output":{"price":40}},{"node":"study","handler":"work","output":{"wrote":"x"}},{"node":"done","handler":"work"}],"price":40,"visited":3,"context":{"case":"hand-example-cut"}}
+outcome: completed through triage -> study -> done, price 40
+trail: [{"node":"triage","handler":"work","output":{"price":40}},{"node":"study","handler":"work","output":{"wrote":"x"}},{"node":"done","handler":"work"}]
+== scenario cut 4
+event: info traversal of graph "one_turn" started at node "triage"
+state: {"graph":"one_turn","status":"ready","node":"triage","context":{"case":"hand-example-cut"}}
+state: {"graph":"one_turn","status":"running","node":"triage","visited":1,"context":{"case":"hand-example-cut"}}
+event: info node "triage" (work) started
+event: info node "triage" (work) returned
+event: info node "triage" set the price to 40
+state: {"graph":"one_turn","status":"ready","node":"study","trail":[{"node":"triage","handler":"work","output":{"price":40}}],"price":40,"visited":1,"context":{"case":"hand-example-cut"}}
+state(refused): {"graph":"one_turn","status":"running","node":"study","trail":[{"node":"triage","handler":"work","output":{"price":40}}],"price":40,"visited":2,"context":{"case":"hand-example-cut"}}
+event: error the checkpoint at node "study" was refused: the service was cut
+event: error traversal interrupted at node "study": checkpoint refused: the service was cut
+outcome: interrupted at "study" (checkpoint refused: the service was cut) after triage
+trail: [{"node":"triage","handler":"work","output":{"price":40}}]
+resume 1 from ready
+event: info traversal of graph "one_turn" resumed at node "study", which had not started
+state: {"graph":"one_turn","status":"ready","node":"study","trail":[{"node":"triage","handler":"work","output":{"price":40}}],"price":40,"visited":1,"context":{"case":"hand-example-cut"}}
+state: {"graph":"one_turn","status":"running","node":"study","trail":[{"node":"triage","handler":"work","output":{"price":40}}],"price":40,"visited":2,"context":{"case":"hand-example-cut"}}
+event: info node "study" (work) started
+event: info node "study" (work) returned
+state: {"graph":"one_turn","status":"ready","node":"done","trail":[{"node":"triage","handler":"work","output":{"price":40}},{"node":"study","handler":"work","output":{"wrote":"x"}}],"price":40,"visited":2,"context":{"case":"hand-example-cut"}}
+state: {"graph":"one_turn","status":"running","node":"done","trail":[{"node":"triage","handler":"work","output":{"price":40}},{"node":"study","handler":"work","output":{"wrote":"x"}}],"price":40,"visited":3,"context":{"case":"hand-example-cut"}}
+event: info node "done" (work) started
+event: info node "done" (work) returned
+event: info traversal completed after 3 node(s), price 40
+state: {"graph":"one_turn","status":"completed","node":"done","trail":[{"node":"triage","handler":"work","output":{"price":40}},{"node":"study","handler":"work","output":{"wrote":"x"}},{"node":"done","handler":"work"}],"price":40,"visited":3,"context":{"case":"hand-example-cut"}}
+outcome: completed through triage -> study -> done, price 40
+trail: [{"node":"triage","handler":"work","output":{"price":40}},{"node":"study","handler":"work","output":{"wrote":"x"}},{"node":"done","handler":"work"}]

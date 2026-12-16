@@ -1,0 +1,186 @@
+== serialization
+{"name":"rand153","node_budget":14,"nodes":[{"name":"n0","handler":"scripted","config":{"node":"n0","script":[{"return":{"v":0,"next":null,"failure":"reported"}}]},"max_cost":6,"on_failure":"divert","failure_target":"n2","start":true},{"name":"n1","handler":"scripted","config":{"node":"n1","script":[{"return":{"v":1,"price":56}}]},"max_cost":17,"on_failure":"divert","failure_target":"n8","on_resume":"rerun"},{"name":"n2","handler":"scripted","config":{"node":"n2","script":[{"return":{"v":2,"price":19}},{"error":"n2 failed"}]},"max_cost":5},{"name":"n3","handler":"scripted","config":{"node":"n3","script":[{"return":{"v":3,"next":"n5"}},{"return":{"v":3}},{"error":"n3 failed"}]},"max_cost":6,"terminal":true},{"name":"n4","handler":"scripted","config":{"node":"n4","script":[{"return":{"v":4}}]},"max_cost":4,"on_failure":"divert","failure_target":"n10","terminal":true},{"name":"n5","handler":"scripted","config":{"node":"n5","script":[{"return":{"v":5,"next":null,"price":43,"failure":"reported"}}]},"max_cost":13,"on_failure":"continue","on_resume":"rerun"},{"name":"n6","handler":"scripted","config":{"node":"n6","script":[{"return":{"v":6}}]},"max_cost":8,"on_resume":"rerun"},{"name":"n7","handler":"scripted","config":{"node":"n7","script":[{"return":{"v":7,"next":"n5"}},{"return":{"v":7,"next":"n10"}}]},"max_cost":12},{"name":"n8","handler":"scripted","config":{"node":"n8","script":[{"return":{"v":8,"next":"n9"}},{"return":{"v":8}}]},"max_cost":1,"on_resume":"rerun"},{"name":"n9","handler":"scripted","config":{"node":"n9","script":[{"error":"n9 failed"},{"return":{"v":9,"next":"n10"}}]},"max_cost":6,"on_failure":"divert","failure_target":"n10","on_resume":"rerun"},{"name":"n10","handler":"scripted","config":{"node":"n10","script":[{"return":{"v":10,"price":55}},{"return":{"v":10,"next":"n6","price":9}}]},"max_cost":14,"on_resume":"rerun","terminal":true}],"edges":[{"from":"n0","to":"n8"},{"from":"n1","to":"n5"},{"from":"n2","to":"n6"},{"from":"n5","to":"n9"},{"from":"n6","to":"n7"},{"from":"n7","to":"n9"},{"from":"n8","to":"n10"}],"routes":[{"from":"n1","to":"n2"},{"from":"n1","to":"n3"},{"from":"n1","to":"n9"},{"from":"n9","to":"n10"},{"from":"n9"}]}
+== load
+warning: nothing points at node "n1": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+warning: nothing points at node "n4": no edge and no fallback branch leads to it, and it is not the start -- which is a forgotten edge far more often than it is a node a handler routes to
+== cost
+open_nodes: 
+from_start: 51 [exact]
+of_node n0: 51 [exact]
+of_node n1: 62 [exact]
+of_node n10: 14 [exact]
+of_node n2: 45 [exact]
+of_node n3: 6 [exact]
+of_node n4: 18 [exact]
+of_node n5: 33 [exact]
+of_node n6: 40 [exact]
+of_node n7: 32 [exact]
+of_node n8: 15 [exact]
+of_node n9: 20 [exact]
+steps_from n0: 6 [exact]
+steps_from n1: 6 [exact]
+steps_from n2: 5 [exact]
+steps_from n3: 1 [exact]
+steps_from n4: 2 [exact]
+steps_from n5: 3 [exact]
+steps_from n6: 4 [exact]
+steps_from n7: 3 [exact]
+steps_from n8: 2 [exact]
+steps_from n9: 2 [exact]
+steps_from n10: 1 [exact]
+verdict: most expensive path costs 51, announced price is 52 [exact]
+== dot
+digraph G {
+  rankdir=LR;
+  label="rand153";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=doublecircle, label="n0\nscripted\nmax_cost 6", style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 17", ];
+  "n10" [shape=box3d, label="n10\nscripted\nmax_cost 14", ];
+  "n2" [label="n2\nscripted\nmax_cost 5", ];
+  "n3" [shape=box3d, label="n3\nscripted\nmax_cost 6", ];
+  "n4" [shape=box3d, label="n4\nscripted\nmax_cost 4", ];
+  "n5" [label="n5\nscripted\nmax_cost 13", style="dashed", ];
+  "n6" [label="n6\nscripted\nmax_cost 8", ];
+  "n7" [label="n7\nscripted\nmax_cost 12", ];
+  "n8" [label="n8\nscripted\nmax_cost 1", ];
+  "n9" [label="n9\nscripted\nmax_cost 6", ];
+  
+  
+  "n0" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  "n0" -> "n8";
+  "n1" -> "n2" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n3" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n5";
+  "n1" -> "n8" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n9" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n6";
+  "n4" -> "n10" [fontsize=10, label="on failure", style="dashed", ];
+  "n5" -> "n9";
+  "n6" -> "n7";
+  "n7" -> "n9";
+  "n8" -> "n10";
+  "n9" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n9" -> "n10" [fontsize=10, label="on failure", style="dashed", ];
+  "n9" -> "n10" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== dot annotated
+digraph G {
+  rankdir=LR;
+  label="rand-153 drawn";
+  node [shape=box, style="rounded", ];
+  "end" [height=0.300000, width=0.300000, fontsize=9, label="end",
+         shape=doublecircle, ];
+  "n0" [shape=doublecircle,
+        label="n0\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line",
+        style="bold", ];
+  "n1" [label="n1\nscripted\nmax_cost 17\nscripted here\na \"quoted\" line", ];
+  "n10" [shape=box3d,
+         label="n10\nscripted\nmax_cost 14\nscripted here\na \"quoted\" line",
+         ];
+  "n2" [label="n2\nscripted\nmax_cost 5\nscripted here\na \"quoted\" line", ];
+  "n3" [shape=box3d,
+        label="n3\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  "n4" [shape=box3d,
+        label="n4\nscripted\nmax_cost 4\nscripted here\na \"quoted\" line", ];
+  "n5" [label="n5\nscripted\nmax_cost 13\nscripted here\na \"quoted\" line",
+        style="dashed", ];
+  "n6" [label="n6\nscripted\nmax_cost 8\nscripted here\na \"quoted\" line", ];
+  "n7" [label="n7\nscripted\nmax_cost 12\nscripted here\na \"quoted\" line", ];
+  "n8" [label="n8\nscripted\nmax_cost 1\nscripted here\na \"quoted\" line", ];
+  "n9" [label="n9\nscripted\nmax_cost 6\nscripted here\na \"quoted\" line", ];
+  
+  
+  "n0" -> "n2" [fontsize=10, label="on failure", style="dashed", ];
+  "n0" -> "n8";
+  "n1" -> "n2" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n3" [fontsize=10, label="route", style="dotted", ];
+  "n1" -> "n5";
+  "n1" -> "n8" [fontsize=10, label="on failure", style="dashed", ];
+  "n1" -> "n9" [fontsize=10, label="route", style="dotted", ];
+  "n2" -> "n6";
+  "n4" -> "n10" [fontsize=10, label="on failure", style="dashed", ];
+  "n5" -> "n9";
+  "n6" -> "n7";
+  "n7" -> "n9";
+  "n8" -> "n10";
+  "n9" -> "end" [fontsize=10, label="route", style="dotted", ];
+  "n9" -> "n10" [fontsize=10, label="on failure", style="dashed", ];
+  "n9" -> "n10" [fontsize=10, label="route", style="dotted", ];
+  
+  }
+== scenario full
+event: info traversal of graph "rand153" started at node "n0"
+state: {"graph":"rand153","status":"ready","node":"n0","context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n0","visited":1,"context":{"case":"rand-153"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: reported [on_failure: divert]
+state: {"graph":"rand153","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"}],"visited":1,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"}],"visited":2,"context":{"case":"rand-153"}}
+event: info node "n2" (scripted) started
+event: info node "n2" (scripted) returned
+event: info node "n2" set the price to 19
+state: {"graph":"rand153","status":"ready","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}}],"price":19,"visited":2,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}}],"price":19,"visited":3,"context":{"case":"rand-153"}}
+event: info node "n6" (scripted) started
+event: info node "n6" (scripted) returned
+state: {"graph":"rand153","status":"ready","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}}],"price":19,"visited":3,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}}],"price":19,"visited":4,"context":{"case":"rand-153"}}
+event: info node "n7" (scripted) started
+event: info node "n7" (scripted) returned
+state: {"graph":"rand153","status":"ready","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}}],"price":19,"visited":4,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}}],"price":19,"visited":5,"context":{"case":"rand-153"}}
+event: info node "n5" (scripted) started
+event: error node "n5" (scripted) failed: reported [on_failure: continue]
+state: {"graph":"rand153","status":"ready","node":"n9","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"}],"price":19,"visited":5,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n9","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"}],"price":19,"visited":6,"context":{"case":"rand-153"}}
+event: info node "n9" (scripted) started
+event: error node "n9" (scripted) failed: n9 failed [on_failure: divert]
+state: {"graph":"rand153","status":"ready","node":"n10","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"},{"node":"n9","handler":"scripted","failure":"n9 failed"}],"price":19,"visited":6,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n10","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"},{"node":"n9","handler":"scripted","failure":"n9 failed"}],"price":19,"visited":7,"context":{"case":"rand-153"}}
+event: info node "n10" (scripted) started
+event: info node "n10" (scripted) returned
+event: warning node "n10" asked for a price of 55, which is above the 19 already announced; keeping 19
+event: info traversal completed after 7 node(s), price 19
+state: {"graph":"rand153","status":"completed","node":"n10","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"},{"node":"n9","handler":"scripted","failure":"n9 failed"},{"node":"n10","handler":"scripted","output":{"v":10,"price":55}}],"price":19,"visited":7,"context":{"case":"rand-153"}}
+outcome: completed through n0 -> n2 -> n6 -> n7 -> n5 -> n9 -> n10, price 19
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"},{"node":"n9","handler":"scripted","failure":"n9 failed"},{"node":"n10","handler":"scripted","output":{"v":10,"price":55}}]
+== scenario cut 21
+event: info traversal of graph "rand153" started at node "n0"
+state: {"graph":"rand153","status":"ready","node":"n0","context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n0","visited":1,"context":{"case":"rand-153"}}
+event: info node "n0" (scripted) started
+event: error node "n0" (scripted) failed: reported [on_failure: divert]
+state: {"graph":"rand153","status":"ready","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"}],"visited":1,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n2","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"}],"visited":2,"context":{"case":"rand-153"}}
+event: info node "n2" (scripted) started
+event: info node "n2" (scripted) returned
+event: info node "n2" set the price to 19
+state: {"graph":"rand153","status":"ready","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}}],"price":19,"visited":2,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n6","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}}],"price":19,"visited":3,"context":{"case":"rand-153"}}
+event: info node "n6" (scripted) started
+event: info node "n6" (scripted) returned
+state: {"graph":"rand153","status":"ready","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}}],"price":19,"visited":3,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n7","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}}],"price":19,"visited":4,"context":{"case":"rand-153"}}
+event: info node "n7" (scripted) started
+event: info node "n7" (scripted) returned
+state: {"graph":"rand153","status":"ready","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}}],"price":19,"visited":4,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n5","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}}],"price":19,"visited":5,"context":{"case":"rand-153"}}
+event: info node "n5" (scripted) started
+event: error node "n5" (scripted) failed: reported [on_failure: continue]
+state: {"graph":"rand153","status":"ready","node":"n9","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"}],"price":19,"visited":5,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n9","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"}],"price":19,"visited":6,"context":{"case":"rand-153"}}
+event: info node "n9" (scripted) started
+event: error node "n9" (scripted) failed: n9 failed [on_failure: divert]
+state: {"graph":"rand153","status":"ready","node":"n10","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"},{"node":"n9","handler":"scripted","failure":"n9 failed"}],"price":19,"visited":6,"context":{"case":"rand-153"}}
+state: {"graph":"rand153","status":"running","node":"n10","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"},{"node":"n9","handler":"scripted","failure":"n9 failed"}],"price":19,"visited":7,"context":{"case":"rand-153"}}
+event: info node "n10" (scripted) started
+event: info node "n10" (scripted) returned
+event: warning node "n10" asked for a price of 55, which is above the 19 already announced; keeping 19
+event: info traversal completed after 7 node(s), price 19
+state: {"graph":"rand153","status":"completed","node":"n10","trail":[{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"},{"node":"n9","handler":"scripted","failure":"n9 failed"},{"node":"n10","handler":"scripted","output":{"v":10,"price":55}}],"price":19,"visited":7,"context":{"case":"rand-153"}}
+outcome: completed through n0 -> n2 -> n6 -> n7 -> n5 -> n9 -> n10, price 19
+trail: [{"node":"n0","handler":"scripted","output":{"v":0,"next":null,"failure":"reported"},"failure":"reported"},{"node":"n2","handler":"scripted","output":{"v":2,"price":19}},{"node":"n6","handler":"scripted","output":{"v":6}},{"node":"n7","handler":"scripted","output":{"v":7,"next":"n5"}},{"node":"n5","handler":"scripted","output":{"v":5,"next":null,"price":43,"failure":"reported"},"failure":"reported"},{"node":"n9","handler":"scripted","failure":"n9 failed"},{"node":"n10","handler":"scripted","output":{"v":10,"price":55}}]

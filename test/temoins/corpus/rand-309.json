@@ -1,0 +1,83 @@
+{
+  "graph": {
+    "name": "rand309",
+    "node_budget": 9,
+    "nodes": [
+      {
+        "name": "n0",
+        "handler": "scripted",
+        "config": {
+          "node": "n0",
+          "script": [
+            { "return": { "v": 0, "price": 4, "suspend": "pause" } }
+          ]
+        },
+        "max_cost": 19,
+        "on_failure": "continue",
+        "start": true
+      },
+      {
+        "name": "n1",
+        "handler": "scripted",
+        "config": {
+          "node": "n1",
+          "script": [
+            { "return": { "v": 1, "next": "n2", "suspend": "pause" } },
+            { "error": "n1 failed" }
+          ]
+        },
+        "max_cost": 20,
+        "on_failure": "continue"
+      },
+      {
+        "name": "n2",
+        "handler": "scripted",
+        "config": {
+          "node": "n2",
+          "script": [
+            { "return": { "v": 2, "next": "n3" } },
+            { "return": { "v": 2, "price": 54 } },
+            { "raise": "n2 raised" }
+          ]
+        },
+        "max_cost": 18,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n3",
+        "handler": "scripted",
+        "config": { "node": "n3", "script": [ { "return": { "v": 3 } } ] },
+        "max_cost": 6,
+        "on_resume": "rerun"
+      },
+      {
+        "name": "n4",
+        "handler": "scripted",
+        "config": {
+          "node": "n4",
+          "script": [ { "return": { "v": 4, "next": "n0" } } ]
+        },
+        "max_cost": 8,
+        "on_resume": "rerun",
+        "terminal": true
+      }
+    ],
+    "edges": [
+      { "from": "n1", "to": "n4" },
+      { "from": "n2", "to": "n3" },
+      { "from": "n3", "to": "n4" }
+    ],
+    "routes": [
+      { "from": "n0", "to": "n1" },
+      { "from": "n0", "to": "n2" },
+      { "from": "n1", "to": "n2" },
+      { "from": "n1" },
+      { "from": "n2", "to": "n3" },
+      { "from": "n2", "to": "n4" },
+      { "from": "n3", "to": "n4" }
+    ]
+  },
+  "cut_at": 8,
+  "price": 12,
+  "context": { "case": "rand-309" }
+}
