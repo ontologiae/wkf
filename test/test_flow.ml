@@ -273,6 +273,36 @@ let awaiting_requires_rerun () =
       check_contains "the reason" reason "on_resume: rerun"
   | o -> Alcotest.failf "not interrupted: %s" (outcome_string o)
 
+(* A drain that stops what a node waits on (its child, typically): the node
+   awaits, and the traversal is drained before it -- ready, not suspended, so
+   that a restart which resumes ready traversals finds it. *)
+let a_drain_turns_an_await_into_a_drained_node () =
+  let control = Wkf.Control.create () in
+  let calls = ref 0 in
+  let waiting =
+    fn_handler "waiting" (fun ~config:_ ~context:_ ~trail:_ ->
+        incr calls;
+        if !calls = 1 then (
+          Wkf.Control.request_drain control "deploying";
+          Lwt.return (Ok (`Assoc [ ("await", `String "the child was drained"); ("pending", `List []) ])))
+        else Lwt.return (Ok (`Assoc [ ("answered", `Bool true) ])))
+  in
+  let loaded = load ~handlers:[ waiting ] (waiting_graph "rerun") in
+  let checkpoint, states = recorder () in
+  let o = run ~checkpoint ~control loaded in
+  (match o with
+  | Wkf.Engine.Drained { node = "wait"; reason = "deploying"; trail; _ } ->
+      Alcotest.(check (list string)) "no step for the waiting node" [ "first" ] (Wkf.Trail.visited trail)
+  | o -> Alcotest.failf "not drained before wait: %s" (outcome_string o));
+  let last = List.nth (states ()) (List.length (states ()) - 1) in
+  Alcotest.(check string) "ready" "ready" (Wkf.State.string_of_status last.status);
+  Alcotest.(check (option string)) "on the waiting node" (Some "wait") last.node;
+  Alcotest.(check int) "the waiting visit is not counted" 1 last.visited;
+  let o' = resume loaded last in
+  (match o' with Wkf.Engine.Completed _ -> () | o -> Alcotest.failf "resume: %s" (outcome_string o));
+  Alcotest.(check (list string)) "one step for it" [ "first"; "wait"; "last" ] (visited o');
+  Alcotest.(check int) "run twice" 2 !calls
+
 let an_old_graph_returning_await_breaks_loudly () =
   (* EXG-COMP-011: a handler of an existing host that happened to return
      "await" in a graph that knows nothing of it (on_resume defaults to fail). *)
@@ -934,6 +964,7 @@ let () =
         [
           case "the node is run again, one step" an_awaiting_node_is_run_again;
           case "only on a rerun node" awaiting_requires_rerun;
+          case "EXG-FON-005 under a drain, drained before the node" a_drain_turns_an_await_into_a_drained_node;
           case "EXG-COMP-011 an old graph breaks loudly" an_old_graph_returning_await_breaks_loudly;
         ] );
       ( "EXG-FON-008 graph digest",

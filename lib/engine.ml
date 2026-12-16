@@ -239,6 +239,18 @@ let walk ?(on_event = fun _ -> ()) ?checkpoint ?control ?(sleep = Lwt_unix.sleep
             (* the visit did not happen yet: the resume will count it *)
             decr visited;
             Hashtbl.replace visits name (visits_of name - 1);
+            match Option.bind control Control.requested with
+            | Some drain ->
+                (* A drain was asked while the node waited -- typically the
+                   drain stopped the child it waits on. Suspended, the
+                   traversal would wait for an answer nobody gives, out of
+                   sight of a restart that looks for ready ones: it is drained
+                   before this node instead, which a resume runs again, and
+                   whatever it waits on is asked again then. *)
+                checkpointed ~node:name `Ready (fun () ->
+                    on_event (Event.Traversal_drained { node = name; reason = drain });
+                    Lwt.return (Drained { trail = List.rev !trail; node = name; reason = drain; price = !price }))
+            | None ->
             let pending = Rules.pending_field output in
             let* saved = save ~node:name ~reason ?pending `Suspended in
             (match saved with

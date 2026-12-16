@@ -543,6 +543,17 @@ lui-même au moment de reprendre.
 
 ### 8.6 Ce qui reste à l'hôte : nommer la traversée
 
+> **Amendement du 16 décembre 2026 (SPEC-flow, lot F3, paquet `wkf-pg` 0.1.0).**
+> Le paquet `wkf-pg` ajoute aux tables ci-dessous, sans en changer aucune
+> colonne existante : l'**historique des points de reprise** en ajout seul
+> (`wkf_checkpoint`, une ligne par point, qui ne recopie ni la trace ni le
+> contexte mais la longueur de trace, SPEC-flow EXG-FON-102, CC-11) ; des
+> **colonnes de filiation** nullables sur `wkf_traversal` (traversée mère,
+> nœud, visite, branche, fil de conversation), qui situent une traversée fille
+> dans celle qui la joue ; les réponses d'interruption (`wkf_answer`) et la
+> mémoire longue (`wkf_store`). Le cœur garde son schéma : ces tables vivent
+> dans `wkf-pg/schema/wkf_pg.sql`. L'identité de la traversée reste à l'hôte.
+
 Le moteur ne donne pas d'identité aux traversées. Ce n'est pas un oubli : une
 identité engagerait une forme (un entier ? un UUID ? une clé composite ?) que
 la base de l'hôte a déjà décidée. La fonction de point de reprise est une
@@ -791,6 +802,16 @@ est un nom et des données.
 d'historique résolvent des problèmes qu'on n'a pas, au prix d'une sémantique
 qu'on ne saurait pas tester.
 
+> **Amendement du 16 décembre 2026 (SPEC-flow, lots F0 à F6).** La ligne
+> ci-dessus demeure. S'y ajoutent trois refus. **L'exécution à super-étapes
+> parallèles** (canaux, super-étapes transactionnelles, écritures en attente) :
+> elle romprait la règle d'un seul nœud en vol sur laquelle reposent les deux
+> points de reprise du §8.2 ; le parallélisme passe par un éventail logé dans
+> un nœud (SPEC-flow CC-02). **L'appariement positionnel des interruptions** :
+> chaque interruption porte un identifiant (CC-04). **Les modes de durabilité
+> non synchrones** : un point de reprise non écrit interrompt la traversée
+> (§8.4), aucun mode n'accepte de le perdre (CC-07).
+
 **Un contexte typé par le moteur.** Il obligerait le moteur à connaître ce que
 l'application met dedans. Cf. §3.2.
 
@@ -918,6 +939,24 @@ vérifie ; le renommage coûte un lot et ne se vérifie pas.
 code.** Le reste peut se corriger en chemin.
 
 ## 13. Ce que ce document décide, en une page
+
+> **Amendement du 16 décembre 2026 (SPEC-flow, lots F0 à F2, cœur 0.2.0 et
+> 0.2.1).** Les points 1, 2, 4, 11 et 16 bis se lisent désormais ainsi.
+> **1.** Le moteur exécute un graphe orienté plat, **sans cycle non déclaré** :
+> une arête ou une route marquée `loop` peut fermer un cycle. Pas un
+> statechart : ni hiérarchie, ni super-étapes parallèles, ni état
+> d'historique ; un éventail se loge dans un nœud. **2.** L'absence de cycle
+> non déclaré est vérifiée au chargement (le refus nomme les nœuds du cycle),
+> doublée du plafond de nœuds visités et, nœud par nœud, de `max_visits`.
+> **4.** Les routes déclarées peuvent porter `loop`, et une route sans `to`
+> permet de finir la traversée par `"next": null`. **11.** Le chemin le plus
+> cher devient une **borne** : par parcours de longueur bornée par le plafond,
+> ou par composantes quand chaque nœud d'une boucle déclare `max_visits` ; un
+> nœud qui joue d'autres graphes calcule la sienne (`Registry.BOUNDED`). Le
+> moteur avertit toujours, il ne refuse pas. **16 bis.** Outre `suspend`, un
+> nœud `rerun` peut rendre `await` : la traversée s'arrête **sur** ce nœud,
+> `suspended`, et la reprise le rejoue ; si un drain est demandé, elle est
+> drainée devant lui (`ready`), pour qu'un redémarrage la retrouve.
 
 1. Le moteur exécute un **graphe orienté acyclique**, plat. **Pas un
    statechart** : ni hiérarchie, ni parallélisme, ni état d'historique.

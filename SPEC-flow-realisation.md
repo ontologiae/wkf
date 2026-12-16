@@ -1,6 +1,6 @@
 # wkf-flow : réalisation et non-régression — spécification technique
 
-> **Statut au 15 décembre 2026 : proposition, aucun lot engagé.** Version 0.3. Elle accompagne `SPEC-flow.md` version 0.3.
+> **Statut au 16 décembre 2026 : lots F0 à F6 réalisés** (cœur 0.2.1, extensions 0.1.0) ; la réalisation et ses écarts sont consignés dans les `travaux.log` et les `CHANGES.md` des deux dépôts. Version 0.3, inchangée sur le fond. Elle accompagne `SPEC-flow.md` version 0.4.
 
 ## 1. Objet du document
 

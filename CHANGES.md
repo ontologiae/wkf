@@ -5,6 +5,18 @@ host has to do about it (SPEC-flow EXG-EXP-006, SPEC-flow-realisation §7.1). A
 host on commit `c64eb51` that uses none of the additions keeps the same
 observable behaviour: the witnesses of `test/temoins/` prove it at every lot.
 
+## 0.2.1 — an await under a drain is drained
+
+A node that returns `await` while a drain is requested no longer suspends the
+traversal: it is drained before that node (`ready`, no step, the visit not
+counted), and a resume runs the node again (SPEC-flow EXG-FON-005 bis). A drain
+stops the child traversal a composite node waits on; suspended, the root waited
+for an answer nobody would give, out of sight of a restart that resumes ready
+traversals. Found by the verification of lots F0 to F6 on 0.2.0.
+
+No type and no schema change. A host that never requests a drain, or whose
+nodes never return `await`, sees no difference.
+
 ## 0.2.0 — the BOUNDED hook (core part of lot F4 of SPEC-flow)
 
 This version closes the 0.2 series: lots F0, F1, F2 and this hook. It is the

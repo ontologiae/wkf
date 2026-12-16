@@ -1,6 +1,6 @@
 # wkf-flow : persistance, flux, composition et agents au-dessus de wkf — spécification
 
-> **Statut au 15 décembre 2026 : proposition, aucun lot engagé.** Version 0.3. La réalisation module par module et la non-régression sont dans `SPEC-flow-realisation.md` ([R6]).
+> **Statut au 16 décembre 2026 : lots F0 à F6 livrés** (cœur 0.2.1, extensions `wkf-flow`, `wkf-pg`, `wkf-llm` 0.1.0 dans le dépôt local `wkf-extensions`) ; F7 non engagé (PO-06). Version 0.4. La réalisation module par module et la non-régression sont dans `SPEC-flow-realisation.md` ([R6]).
 
 ## 1. Objet du document
 
@@ -140,6 +140,10 @@ Les exigences sont numérotées par paquet : `EXG-FON-0xx` pour le cœur, `1xx` 
 **EXG-FON-005** — `Engine.run` et `Engine.resume` DOIVENT accepter un `?control` sur lequel l'hôte appelle `Control.request_drain c reason`. La demande prend effet à la frontière suivante : le nœud en vol termine, le point de reprise `ready` est écrit sur le nœud suivant, et l'issue rendue est `Drained { trail; node; reason; price }`.
 **Justification** : un service qui s'arrête pour un déploiement ne doit pas laisser de nœud en vol, dont la reprise serait un échec réputé (`on_resume: fail`).
 **Critère d'acceptation** : un handler lent ; la demande de drain arrive pendant son exécution ; le test vérifie qu'il termine, que l'état écrit est `ready` sur le nœud suivant, et qu'un `resume` aboutit sans rejouer le premier nœud.
+
+**EXG-FON-005 bis** — Un nœud qui rend `await` (EXG-FON-006) alors qu'un drain est demandé DOIT drainer la traversée devant ce nœud : point de reprise `ready` sur ce nœud, sans étape, visite non comptée, issue `Drained`. Sa reprise rejoue le nœud, qui redemande ce qu'il attend.
+**Justification** : un drain arrête aussi la fille qu'attend un nœud composite (EXG-FON-201, 205) ; laissée `suspended`, la racine attendrait une réponse que personne ne donne, hors de vue de la reprise au démarrage, qui ne lit que `running` et `ready` (EXG-FON-106). Constaté par le vérificateur le 16 décembre 2026 sur le cœur 0.2.0, corrigé en 0.2.1.
+**Critère d'acceptation** : un nœud `rerun` demande le drain puis rend `await` ; l'issue est `Drained` sur ce nœud, l'état `ready`, et la reprise aboutit en rejouant le nœud une fois (cœur) ; une racine dont la fille de `Subgraph` ou de `Fanout` est drainée est listée par `Recovery.scan` (`wkf-pg`).
 
 **EXG-FON-006** — Un nœud DOIT pouvoir rendre le champ réservé `await` (une raison) avec une charge utile `pending`. La traversée s'arrête alors **sur ce nœud** : aucune étape n'est ajoutée à la trace, le point de reprise est `suspended` sur ce nœud avec `pending`, l'issue est `Suspended` avec ce `pending`, et une reprise rejoue le nœud depuis son début sans compter de nouvelle visite.
 **Justification** : un nœud composite dont une fille attend une réponse n'a pas fini son travail ; `suspend` ([R1] §8.7) ne convient pas, car il tient le travail du nœud pour fait.
@@ -523,12 +527,12 @@ Sans rupture :
 | Id | Question | Responsable de la décision |
 |---|---|---|
 | PO-01 | Noms des paquets : `wkf-flow`, `wkf-pg`, `wkf-llm` sont provisoires | P.-A. Voye |
-| PO-02 | `Stream` : flux non borné, ou borné avec compteur de parties perdues quand le consommateur est lent | P.-A. Voye |
+| PO-02 | `Stream` : flux non borné, ou borné avec compteur de parties perdues quand le consommateur est lent. **Tranché le 15 décembre 2026 : borné, avec compteur** (`Stream.lost`, partie `{"lost": n}`) | P.-A. Voye |
 | PO-03 | L'hôte de référence adopte-t-il les cycles (F2), ou seulement F0, F1 et F3 | P.-A. Voye |
-| PO-04 | Production du schéma JSON des arguments d'outil depuis l'ATD (`atdcat`, H-04), ou écriture à la main vérifiée par test | P.-A. Voye |
-| PO-05 | Version de pgvector supportée, si F5 retient la recherche par similarité | P.-A. Voye |
+| PO-04 | Production du schéma JSON des arguments d'outil depuis l'ATD (`atdcat`, H-04), ou écriture à la main vérifiée par test. **Défaut codé** : `atdcat -jsonschema` (atd 2.16), par une règle dune ; à confirmer | P.-A. Voye |
+| PO-05 | Version de pgvector supportée, si F5 retient la recherche par similarité. **Défaut codé** : F5 livré sans recherche par similarité ; `Store_pg` refuse une requête `query` en nommant l'index absent ; à confirmer | P.-A. Voye |
 | PO-06 | Le cache (F7) : paquet à part, module de `wkf-flow`, ou abandon faute d'usage | P.-A. Voye |
-| PO-07 | Version minimale de PostgreSQL : [R1] §10.2 exclut les constructions de la version 15, sans fixer de plancher | P.-A. Voye |
+| PO-07 | Version minimale de PostgreSQL : [R1] §10.2 exclut les constructions de la version 15, sans fixer de plancher. **Tranché le 15 décembre 2026 : PostgreSQL 17**, vérifié à l'application de `wkf_pg.sql` | P.-A. Voye |
 
 ## 14. Historique des révisions
 
@@ -537,3 +541,4 @@ Sans rupture :
 | 0.1 | 2026-12-14 | P.-A. Voye (rédaction assistée) | rédaction initiale, d'après [R2] et l'existant au commit `c64eb51` |
 | 0.2 | 2026-12-15 | P.-A. Voye (rédaction assistée) | amendements issus de la conception détaillée ([R6] §13) : chiffres de l'hôte de référence, visite refusée comptée, colonne `attempt` retirée, cycle de références confié au catalogue de `wkf-flow` |
 | 0.3 | 2026-12-16 | P.-A. Voye (rédaction assistée) | deux dépôts : CC-01 réécrit, EXG-EXP-003 par dépôt ; renvoi à [R6] 0.3 |
+| 0.4 | 2026-12-16 | P.-A. Voye (rédaction assistée) | statut : F0 à F6 livrés ; EXG-FON-005 bis (`await` sous drain, cœur 0.2.1) ; PO-02 et PO-07 tranchés, défauts codés de PO-04 et PO-05 |
