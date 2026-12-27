@@ -5,6 +5,20 @@ host has to do about it (SPEC-flow EXG-EXP-006, SPEC-flow-realisation §7.1). A
 host on commit `c64eb51` that uses none of the additions keeps the same
 observable behaviour: the witnesses of `test/temoins/` prove it at every lot.
 
+## 0.2.2 — decorating the drawing
+
+`Wkf.Dot.of_graph`, `of_loaded` and `to_file` take two optional arguments,
+`?decorate_node` and `?decorate_arc`, which return a `Dot.decoration` (colour,
+font colour, fill colour, pen width, one more label line) for a node or for an
+arc, an arc being identified by its kind (`Edge`, `Fallback`, `Route`,
+`Loop_edge`, `Loop_route`) and its two ends. Two arcs between the same nodes
+can thus be told apart, which the `<title>` of the SVG does not allow. Colours
+are integers and labels are escaped here, as every other text of the drawing.
+
+Additions only: with neither argument, the output is byte for byte that of
+0.2.1. No type and no schema change. Wanted by the replay of a traversal in
+the Patagonia workshop (SPEC-atelier-workflow, CC-03).
+
 ## 0.2.1 — an await under a drain is drained
 
 A node that returns `await` while a drain is requested no longer suspends the

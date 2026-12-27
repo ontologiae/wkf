@@ -992,6 +992,35 @@ let routes_and_annotations_are_drawn () =
   Alcotest.(check bool) "an annotation is escaped" true (has {|prompt=\"x\"|});
   Alcotest.(check bool) "the title is escaped" true (has {|say \"hi\"|})
 
+let decorations_reach_the_right_arc () =
+  let g =
+    graph ~name:"deco" ~routes:[ ("b", Some "a"); ("b", None) ] [ node ~start:true "a"; node "b" ] [ ("a", "b") ]
+  in
+  let g =
+    { g with routes = List.map (fun (r : Wkf.Graph.route) -> { r with loop = r.to_node <> None }) g.routes }
+  in
+  let has dot s = try ignore (Str.search_forward (Str.regexp_string s) dot 0); true with Not_found -> false in
+  let plain_dot = Wkf.Dot.of_graph g in
+  Alcotest.(check string) "no hook, the drawing of 0.2.1" plain_dot
+    (Wkf.Dot.of_graph ~decorate_node:(fun _ -> Wkf.Dot.plain) ~decorate_arc:(fun _ -> Wkf.Dot.plain) g);
+  let dot =
+    Wkf.Dot.of_graph
+      ~decorate_node:(fun n ->
+        if n.name = "a" then { Wkf.Dot.plain with fillcolor = Some 0xff0000; label = Some {|4/"40"|} } else Wkf.Dot.plain)
+      ~decorate_arc:(fun a ->
+        match a.kind with
+        | Wkf.Dot.Loop_route -> { Wkf.Dot.plain with color = Some 0x00ff00; penwidth = Some 3.; label = Some "x3" }
+        | _ -> Wkf.Dot.plain)
+      g
+  in
+  Alcotest.(check bool) "the node is filled" true (has dot {|fillcolor="#FF0000"|});
+  Alcotest.(check bool) "the node label is escaped" true (has dot {|4/\"40\"|});
+  Alcotest.(check bool) "only the loop route is coloured" true
+    (has dot {|"b" -> "a" [penwidth=3.000000, color="#00FF00"|} && not (has dot {|"b" -> "end" [penwidth|}));
+  Alcotest.(check bool) "the arc label keeps its kind and takes the line" true (has dot {|label="loop (route)\nx3"|});
+  Alcotest.(check bool) "the edge is untouched" true (has dot {|"a" -> "b";|});
+  Alcotest.(check string) "the hooks do not leak into the next drawing" plain_dot (Wkf.Dot.of_graph g)
+
 (* ------------------------------------------------------------------ *)
 (* Suspension, and how far a traversal has still to go.                 *)
 
@@ -1217,6 +1246,7 @@ let () =
         ] );
       ( "drawing",
         [ case "DOT comes out" the_graph_can_be_drawn;
-          case "routes, the end and annotations, escaped" routes_and_annotations_are_drawn ] );
+          case "routes, the end and annotations, escaped" routes_and_annotations_are_drawn;
+          case "decorations reach the right arc" decorations_reach_the_right_arc ] );
       ("témoins c64eb51", [ case "every scenario of the corpus behaves as it did" the_witnesses_of_c64eb51_hold ]);
     ]

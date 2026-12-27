@@ -50,6 +50,31 @@ let graph_name = ref "workflow"
 let annotations : (Definition.node -> string list) ref = ref (fun _ -> [])
 let end_id = ref "end"
 
+(* What a host adds to the drawing of a node or an arc; see dot.mli. *)
+type decoration = {
+  color : int option;
+  fontcolor : int option;
+  fillcolor : int option;
+  penwidth : float option;
+  label : string option;
+}
+
+let plain = { color = None; fontcolor = None; fillcolor = None; penwidth = None; label = None }
+
+type arc_kind = Edge | Fallback | Route | Loop_edge | Loop_route
+type arc = { kind : arc_kind; from_ : string; to_ : string option }
+
+let decorate_node_ref : (Definition.node -> decoration) ref = ref (fun _ -> plain)
+let decorate_arc_ref : (arc -> decoration) ref = ref (fun _ -> plain)
+
+(* Two attributes named alike make dot keep the last one without a word: the
+   decoration's attributes are put after the library's own, and the library's
+   style is dropped only when the decoration says nothing about it. *)
+let common (d : decoration) =
+  (match d.color with Some c -> [ `Color c ] | None -> [])
+  @ (match d.fontcolor with Some c -> [ `Fontcolor c ] | None -> [])
+  @ (match d.penwidth with Some w -> [ `Penwidth w ] | None -> [])
+
 module Printer = Graph.Graphviz.Dot (struct
   include G
 
@@ -63,27 +88,51 @@ module Printer = Graph.Graphviz.Dot (struct
   let vertex_attributes = function
     | End -> [ `Shape `Doublecircle; `Label "end"; `Fontsize 9; `Width 0.3; `Height 0.3 ]
     | Node n ->
+        let d = !decorate_node_ref n in
         let lines =
           [ n.name; n.handler ]
           @ (if n.max_cost = 0 then [] else [ Printf.sprintf "max_cost %d" n.max_cost ])
           @ (match n.max_visits with Some v -> [ Printf.sprintf "max_visits %d" v ] | None -> [])
           @ !annotations n
+          @ (match d.label with Some l -> [ l ] | None -> [])
         in
         [ `Label (String.concat "\\n" (List.map escape lines)) ]
         @ (if n.start then [ `Shape `Doublecircle; `Style `Bold ] else [])
         @ (if n.terminal then [ `Shape `Box3d ] else [])
         @ (match n.on_failure with `Continue -> [ `Style `Dashed ] | _ -> [])
+        @ (match d.fillcolor with Some c -> [ `Fillcolor c; `Style `Filled ] | None -> [])
+        @ common d
 
   let get_subgraph _ = None
   let default_edge_attributes _ = []
 
-  let edge_attributes ((_, l, _) : E.t) =
-    match l with
-    | L.Declared -> []
-    | L.Fallback -> [ `Style `Dashed; `Label "on failure"; `Fontsize 10 ]
-    | L.Route -> [ `Style `Dotted; `Label "route"; `Fontsize 10 ]
-    | L.Loop_edge -> [ `Style `Bold; `Label "loop"; `Fontsize 10 ]
-    | L.Loop_route -> [ `Style `Bold; `Label "loop (route)"; `Fontsize 10 ]
+  let name_of = function Node n -> Some n.Definition.name | End -> None
+
+  let edge_attributes ((src, l, dst) : E.t) =
+    let kind =
+      match l with
+      | L.Declared -> Edge
+      | L.Fallback -> Fallback
+      | L.Route -> Route
+      | L.Loop_edge -> Loop_edge
+      | L.Loop_route -> Loop_route
+    in
+    let d = !decorate_arc_ref { kind; from_ = Option.value ~default:"" (name_of src); to_ = name_of dst } in
+    (* the attributes come out in the reverse of this order; it is the one of 0.2.1, kept so that a drawing
+       without a hook is the same bytes *)
+    let style, text =
+      match l with
+      | L.Declared -> (None, None)
+      | L.Fallback -> (Some `Dashed, Some "on failure")
+      | L.Route -> (Some `Dotted, Some "route")
+      | L.Loop_edge -> (Some `Bold, Some "loop")
+      | L.Loop_route -> (Some `Bold, Some "loop (route)")
+    in
+    let lines = Option.to_list text @ Option.to_list d.label in
+    (match style with Some s -> [ `Style s ] | None -> [])
+    @ (if lines = [] then [] else [ `Label (String.concat "\\n" (List.map escape lines)) ])
+    @ (if style = None then [] else [ `Fontsize 10 ])
+    @ common d
 end)
 
 let build (g : Definition.t) =
@@ -128,18 +177,28 @@ let pick_end_id (g : Definition.t) =
   let rec pick s = if List.mem s taken then pick (s ^ "'") else s in
   pick "end"
 
-let of_graph ?name ?(annotate = fun _ -> []) (g : Definition.t) =
+let of_graph ?name ?(annotate = fun _ -> []) ?(decorate_node = fun _ -> plain) ?(decorate_arc = fun _ -> plain)
+    (g : Definition.t) =
   graph_name := (match name with Some n -> n | None -> g.name);
   annotations := annotate;
+  decorate_node_ref := decorate_node;
+  decorate_arc_ref := decorate_arc;
   end_id := pick_end_id g;
   let buffer = Buffer.create 1024 in
-  Printer.fprint_graph (Format.formatter_of_buffer buffer) (build g);
+  Fun.protect
+    ~finally:(fun () ->
+      (* a later drawing without a hook must not see this one's *)
+      annotations := (fun _ -> []);
+      decorate_node_ref := (fun _ -> plain);
+      decorate_arc_ref := (fun _ -> plain))
+    (fun () -> Printer.fprint_graph (Format.formatter_of_buffer buffer) (build g));
   Buffer.contents buffer
 
-let of_loaded ?name ?annotate t = of_graph ?name ?annotate (Loaded.graph t)
+let of_loaded ?name ?annotate ?decorate_node ?decorate_arc t =
+  of_graph ?name ?annotate ?decorate_node ?decorate_arc (Loaded.graph t)
 
-let to_file ?name ?annotate path g =
+let to_file ?name ?annotate ?decorate_node ?decorate_arc path g =
   let out = open_out path in
   Fun.protect
     ~finally:(fun () -> close_out out)
-    (fun () -> output_string out (of_graph ?name ?annotate g))
+    (fun () -> output_string out (of_graph ?name ?annotate ?decorate_node ?decorate_arc g))
